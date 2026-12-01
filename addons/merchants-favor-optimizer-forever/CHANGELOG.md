@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.11 — 2026-12-01
+
+- Added separate **Crates** and **Writs** tabs to the top of Merchant's Favor Optimizer.
+- Added the complete verified catalogue of 150 Craftsman's Writs and their requested items.
+- Ranks writs by the combined Auctionator price of the writ and any missing requested item per point of reputation.
+- Uses the verified Journeyman, Expert and Artisan writ rewards of 75, 125 and 200 reputation.
+- Excludes writs whose daily quest is completed or active, writs already in bags or bank, and writs already purchased through the optimiser during the current daily-reset period.
+- Keeps writ purchasing deliberately single-quantity: WoW's normal Buy page opens one writ first, then the requested item only if it is missing.
+- Refreshes recommendations when quest state changes and exposes `/mfo writs` and `/mfo crates` shortcuts.
+- Preserves all existing crate batching, filling and quartermaster behaviour unchanged.
+- Switching between Crates and Writs now cancels an unfinished search automatically instead of trapping the user behind an invisible pending step; `/mfo cancel` is also available.
+- Legacy Forever searches now select the native Buy/Browse tab unconditionally, preventing writ searches from remaining on the Post Auctions/Sell screen when the selected-tab state is stale.
+- Forever treats writs as individual auctions rather than commodities, so their native screen cannot show the crate-style quantity panel. The optimiser now preselects the cheapest matching writ listing, leaving only WoW's own **Buyout** confirmation click.
+- Individual-auction wins are now recognised from WoW's localized auction-success system message, allowing the writ sequence to advance to its requested item just as commodity crate purchases do.
+- Corrected the result-selection hook to use Forever's supported `AUCTION_HOUSE_BROWSE_RESULTS_UPDATED` event; the unavailable legacy `AUCTION_ITEM_LIST_UPDATE` registration caused a reload-time Lua error in this client.
+- Expanded individual-writ completion detection to Forever's UI-information path and Auctionator's own `ERR_AUCTION_BID_PLACED` success signal, with normalized item-link and apostrophe handling.
+- Added `/mfo bought` as an explicit recovery action for an already-won writ whose success event was missed; it works only while a writ purchase is pending.
+- Added a pending-step money-deduction fallback for Forever clients that display the auction win but do not deliver either purchase-success event to the optimiser.
+- Extended success handling and `/mfo bought` to the requested-item step as well as the writ itself.
+
 ## 0.1.10 — 2026-12-01
 
 - Added selectable **Buy ×5**, **Buy ×10**, **Buy ×15** and **Buy ×20** actions for the current best crate-plus-material bundle.
