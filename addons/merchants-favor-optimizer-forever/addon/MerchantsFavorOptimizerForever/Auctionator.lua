@@ -181,6 +181,7 @@ function MFO:BeginNativePurchase(itemID, quantity, expectedTotal, kind, searchNa
   }
   if self.UpdatePurchaseButton then self:UpdatePurchaseButton() end
   local resolvedName = searchName or self:ItemName(itemID)
+  pendingPurchase.searchName = resolvedName
   if string.sub(resolvedName, 1, 5) == "item:" then
     pendingPurchase.state = "itemdata"
     if C_Item and C_Item.RequestLoadItemDataByID then

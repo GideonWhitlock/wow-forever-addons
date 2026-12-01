@@ -302,11 +302,12 @@ function MFO:UpdatePurchaseButton()
   if not self.purchaseButton then return end
   if self:IsPurchasePending() then
     local purchase = self.GetPendingPurchase and self:GetPendingPurchase() or nil
+    local purchaseName = purchase and (purchase.searchName or self:ItemName(purchase.itemID)) or nil
     if purchase and purchase.state == "itemdata_ready" then
-      self.purchaseButton:SetText("Open: " .. purchase.searchName .. " x" .. purchase.quantity)
+      self.purchaseButton:SetText("Open: " .. purchaseName .. " x" .. purchase.quantity)
       self.purchaseButton:Enable()
     elseif purchase and purchase.state == "awaiting_native_buy" then
-      self.purchaseButton:SetText("Waiting for WoW Buy — reopen " .. purchase.searchName .. " x" .. purchase.quantity)
+      self.purchaseButton:SetText("Waiting for WoW Buy — reopen " .. purchaseName .. " x" .. purchase.quantity)
       self.purchaseButton:Enable()
     else
       self.purchaseButton:SetText("Opening exact auction...")

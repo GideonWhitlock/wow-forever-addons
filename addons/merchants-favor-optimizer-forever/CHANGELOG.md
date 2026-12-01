@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.9 — 2026-12-01
+
+- Fixed a Lua error after opening a recommended material purchase when its display name had not been stored on the pending purchase record.
+- Persisted the resolved item name before the native Auction House handoff changes state.
+- Added a defensive item-name fallback to both pending-purchase button labels.
+
 ## 0.1.8 — 2026-11-13
 
 - Added visible Recalculate feedback with the recalculation time.
