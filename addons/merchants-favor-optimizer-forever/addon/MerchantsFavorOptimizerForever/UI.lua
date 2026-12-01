@@ -80,7 +80,7 @@ end
 function MFO:CreateUI()
   if self.frame then return end
   local frame = CreateFrame("Frame", "MerchantsFavorOptimizerForeverFrame", UIParent, "PortraitFrameTemplate")
-  frame:SetSize(470, 390)
+  frame:SetSize(470, 424)
   frame:SetFrameStrata("FULLSCREEN_DIALOG")
   frame:SetFrameLevel(100)
   frame:SetPoint("CENTER")
@@ -118,6 +118,7 @@ function MFO:CreateUI()
     button:SetScript("OnClick", function()
       MFO.db.mode = info[1]
       MFO.purchaseCycle = 1
+      MFO.activeBatchSize = 1
       MFO.purchaseSignature = nil
       MFO:Refresh()
     end)
@@ -177,6 +178,23 @@ function MFO:CreateUI()
   purchaseButton:SetScript("OnClick", function() MFO:BuyNextPurchase() end)
   self.purchaseButton = purchaseButton
 
+  self.batchButtons = {}
+  for index, batchSize in ipairs({5, 10, 15, 20}) do
+    local batchButton = makeButton(frame, "Buy ×" .. batchSize, 104)
+    if index == 1 then
+      batchButton:SetPoint("TOPLEFT", 18, -284)
+    else
+      batchButton:SetPoint("LEFT", self.batchButtons[index - 1], "RIGHT", 6, 0)
+    end
+    batchButton:SetScript("OnClick", function() MFO:BuyBatchPurchase(batchSize) end)
+    batchButton.batchSize = batchSize
+    self.batchButtons[index] = batchButton
+  end
+
+  local openFiller = makeButton(frame, "Toggle compact crate filler", 434)
+  openFiller:SetPoint("TOPLEFT", 18, -314)
+  openFiller:SetScript("OnClick", function() MFO:ToggleCrateFiller() end)
+
   local refresh = makeButton(frame, "Recalculate", 212)
   refresh:SetPoint("BOTTOMLEFT", 18, 42)
   refresh:SetScript("OnClick", function() MFO:ManualRecalculate() end)
@@ -197,6 +215,75 @@ function MFO:CreateUI()
   note:SetText("Open the exact item here, then press WoW's own Buy button. Success advances the bundle.")
 
   frame:SetScript("OnShow", function() MFO:AnchorFrame(); MFO:Refresh() end)
+  self:CreateCrateFillerUI()
+end
+
+function MFO:CreateCrateFillerUI()
+  if self.fillerFrame then return end
+  local frame = CreateFrame("Button", "MerchantsFavorCrateFillerFrame", UIParent, "SecureActionButtonTemplate")
+  frame:SetSize(48, 48)
+  frame:SetFrameStrata("FULLSCREEN_DIALOG")
+  frame:SetFrameLevel(100)
+  frame:SetPoint("CENTER", UIParent, "CENTER", 0, 180)
+  frame:SetMovable(true)
+  frame:SetClampedToScreen(true)
+  frame:EnableMouse(true)
+  frame:RegisterForClicks("AnyUp")
+  frame:RegisterForDrag("RightButton")
+  frame:SetAttribute("useOnKeyDown", false)
+  frame:SetScript("OnDragStart", frame.StartMoving)
+  frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+  frame:Hide()
+  self.fillerFrame = frame
+  local border = frame:CreateTexture(nil, "BACKGROUND")
+  border:SetAllPoints()
+  border:SetTexture("Interface\\Buttons\\UI-Quickslot2")
+  local icon = frame:CreateTexture(nil, "ARTWORK")
+  icon:SetPoint("TOPLEFT", 4, -4)
+  icon:SetPoint("BOTTOMRIGHT", -4, 4)
+  icon:SetTexture("Interface\\Icons\\INV_Box_01")
+  frame.icon = icon
+  local highlight = frame:CreateTexture(nil, "HIGHLIGHT")
+  highlight:SetPoint("TOPLEFT", 4, -4)
+  highlight:SetPoint("BOTTOMRIGHT", -4, 4)
+  highlight:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
+  highlight:SetBlendMode("ADD")
+  local count = frame:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
+  count:SetPoint("BOTTOMRIGHT", -3, 3)
+  count:SetText("0")
+  frame.countText = count
+  frame:SetScript("OnEnter", function(button)
+    GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Waylaid Crate Filler")
+    GameTooltip:AddLine(button.helpText or "Checking bags…", 1, 1, 1, true)
+    GameTooltip:AddLine("Left-click repeatedly to fill. Right-drag to move.", 0.7, 0.7, 0.7, true)
+    GameTooltip:Show()
+  end)
+  frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  frame:HookScript("PostClick", function()
+    local target = MFO.fillerTarget
+    if MFO.fillerNeedsCombine and target and target.bundle then
+      local okay, reason = MFO:ConsolidateMaterial(target.bundle[1], target.bundle[2])
+      if not okay and reason then MFO:Print(reason) end
+    end
+    C_Timer.After(0.15, function()
+      if MFO.UpdateCrateFiller then MFO:UpdateCrateFiller(true) end
+      if MFO.Refresh then MFO:Refresh(true) end
+    end)
+  end)
+  self.fillButton = frame
+  frame:SetScript("OnShow", function() MFO:UpdateCrateFiller() end)
+end
+
+function MFO:ShowCrateFiller()
+  self:CreateCrateFillerUI()
+  self.fillerFrame:Show()
+  self:UpdateCrateFiller()
+end
+
+function MFO:ToggleCrateFiller()
+  self:CreateCrateFillerUI()
+  if self.fillerFrame:IsShown() then self.fillerFrame:Hide() else self:ShowCrateFiller() end
 end
 
 function MFO:AnchorFrame()
@@ -235,6 +322,52 @@ function MFO:Refresh(silent)
   end
 end
 
+function MFO:UpdateCrateFiller(manageVisibility)
+  if not self.fillButton then return end
+  local crate, ready, bundle, materialSlot = self:FindReadyCrate(self.fillTargetCrateID)
+  self.fillerTarget = crate and {crate = crate, ready = ready, bundle = bundle, materialSlot = materialSlot} or nil
+  self.fillerNeedsCombine = false
+  local inCombat = InCombatLockdown and InCombatLockdown()
+  if manageVisibility and not inCombat then
+    self.fillerFrame:SetShown(crate and true or false)
+  end
+  if not crate then
+    self.fillButton.countText:SetText("0")
+    self.fillButton.icon:SetDesaturated(true)
+    self.fillButton.helpText = "No fillable crate and matching materials found in your bags."
+    self.fillButton:Disable()
+    if not inCombat then
+      self.fillButton:SetAttribute("type1", nil)
+      self.fillButton:SetAttribute("item", nil)
+      self.fillButton:SetAttribute("macrotext1", nil)
+    end
+    return
+  end
+  local materialName = bundle and self:ItemName(bundle[1]) or "material"
+  local crateIcon = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(crate.id)
+    or GetItemIcon and GetItemIcon(crate.id)
+  if crateIcon then self.fillButton.icon:SetTexture(crateIcon) end
+  self.fillButton.icon:SetDesaturated(false)
+  self.fillButton.countText:SetText(ready)
+  if inCombat then
+    self.fillButton.helpText = "Leave combat to fill Waylaid Crates."
+    self.fillButton:Disable()
+    return
+  end
+  if not materialSlot then
+    self.fillerNeedsCombine = true
+    self.fillButton.helpText = "Click once to combine split " .. materialName .. " stacks; then click again to fill."
+    self.fillButton:SetAttribute("type1", nil)
+    self.fillButton:SetAttribute("macrotext1", nil)
+    self.fillButton:Enable()
+    return
+  end
+  self.fillButton.helpText = crate.name .. ": click to fill with " .. materialName .. " x" .. bundle[2] .. "."
+  self.fillButton:SetAttribute("type1", "macro")
+  self.fillButton:SetAttribute("macrotext1", "/use item:" .. crate.id .. "\n/use " .. materialSlot.bag .. " " .. materialSlot.slot)
+  self.fillButton:Enable()
+end
+
 function MFO:RecommendationSignature(result)
   if not result then return "none" end
   return table.concat({
@@ -246,6 +379,11 @@ function MFO:RecommendationSignature(result)
 end
 
 function MFO:ManualRecalculate()
+  if not self:IsPurchasePending() then
+    self.purchaseCycle = 1
+    self.activeBatchSize = 1
+    self.purchaseSignature = nil
+  end
   local before = self:RecommendationSignature(self.selected)
   self:Refresh(true)
   local changed = before ~= self:RecommendationSignature(self.selected)
@@ -273,6 +411,7 @@ function MFO:RefreshDetail()
     self.perText:SetText("")
     self.ownershipText:SetText("Artisan crates remain excluded until their Favor rewards are verified.")
     self.purchaseButton:Disable()
+    for _, button in ipairs(self.batchButtons or {}) do button:Disable() end
     return
   end
   local itemName = self:ItemName(result.bundle.itemID)
@@ -301,13 +440,14 @@ end
 function MFO:UpdatePurchaseButton()
   if not self.purchaseButton then return end
   if self:IsPurchasePending() then
+    for _, button in ipairs(self.batchButtons or {}) do button:Hide() end
     local purchase = self.GetPendingPurchase and self:GetPendingPurchase() or nil
     local purchaseName = purchase and (purchase.searchName or self:ItemName(purchase.itemID)) or nil
     if purchase and purchase.state == "itemdata_ready" then
       self.purchaseButton:SetText("Open: " .. purchaseName .. " x" .. purchase.quantity)
       self.purchaseButton:Enable()
     elseif purchase and purchase.state == "awaiting_native_buy" then
-      self.purchaseButton:SetText("Waiting for WoW Buy — reopen " .. purchaseName .. " x" .. purchase.quantity)
+      self.purchaseButton:SetText("Reopen: " .. purchaseName .. " x" .. purchase.quantity)
       self.purchaseButton:Enable()
     else
       self.purchaseButton:SetText("Opening exact auction...")
@@ -318,19 +458,36 @@ function MFO:UpdatePurchaseButton()
   if not self.selected then
     self.purchaseButton:SetText("No purchase available")
     self.purchaseButton:Disable()
+    for _, button in ipairs(self.batchButtons or {}) do button:Show(); button:Disable() end
     return
   end
   local steps = self:CurrentPurchaseSteps()
   local index = self.purchaseCycle or 1
   local kind = steps[index] or steps[1]
+  local batchSize = math.max(1, self.activeBatchSize or 1)
   if kind == "crate" then
-    self.purchaseButton:SetText("Buy next: Waylaid Crate x1")
+    self.purchaseButton:SetText("Buy next: Waylaid Crate x" .. batchSize)
   else
     local name = self:ItemName(self.selected.bundle.itemID)
-    local count = self.db.mode == "materials" and self.selected.bundle.missing or self.selected.bundle.needed
+    local count = self.db.mode == "all" and (self.selected.bundle.needed * batchSize) or self.selected.bundle.missing
     self.purchaseButton:SetText("Buy next: " .. name .. " x" .. count)
   end
   self.purchaseButton:Enable()
+  local maxBatch = self:BestBatchSize(self.selected)
+  local canStartBatch = kind == "crate" and batchSize == 1 and index == 1
+  for _, button in ipairs(self.batchButtons or {}) do
+    button:Show()
+    if canStartBatch and button.batchSize <= maxBatch then button:Enable() else button:Disable() end
+  end
+end
+
+function MFO:BuyBatchPurchase(batchSize)
+  if self:IsPurchasePending() or not self.selected then return false end
+  batchSize = math.floor(tonumber(batchSize) or 0)
+  if batchSize < 5 or batchSize > self:BestBatchSize(self.selected) or batchSize % 5 ~= 0 then return false end
+  self.activeBatchSize = batchSize
+  self.purchaseCycle = 1
+  return self:BuyNextPurchase()
 end
 
 function MFO:BuyNextPurchase()
@@ -345,6 +502,9 @@ function MFO:BuyNextPurchase()
   if not current then self:Refresh(); return false end
   local changed = math.abs(current.totalCost - result.totalCost) / math.max(1, result.totalCost) * 100
   if changed >= self.db.materialChangePercent then
+    self.purchaseCycle = 1
+    self.activeBatchSize = 1
+    self.purchaseSignature = nil
     self.selected = current
     self:Refresh()
     self:Print(string.format("Price changed by %.1f%%. Recommendation refreshed; click again to continue.", changed))
@@ -353,13 +513,15 @@ function MFO:BuyNextPurchase()
   local steps = self:CurrentPurchaseSteps()
   local index = self.purchaseCycle or 1
   local kind = steps[index] or steps[1]
+  local batchSize = math.max(1, self.activeBatchSize or 1)
   local itemID, count, expectedTotal, searchName
   if kind == "crate" then
-    itemID, count, expectedTotal = current.crate.id, 1, current.cratePrice
+    itemID, count = current.crate.id, batchSize
+    expectedTotal = current.cratePrice * count
     searchName = "Waylaid Crate: " .. current.crate.name
   else
     itemID = current.bundle.itemID
-    count = self.db.mode == "materials" and current.bundle.missing or current.bundle.needed
+    count = self.db.mode == "all" and (current.bundle.needed * batchSize) or current.bundle.missing
     expectedTotal = current.bundle.unitPrice * count
     if count <= 0 then
       self:Print("You already own the required materials.")
@@ -375,7 +537,11 @@ function MFO:OnOptimizerPurchaseSucceeded(kind)
   if kind == "crate" and #steps > 1 then
     self.purchaseCycle = math.min(index + 1, #steps)
   else
+    if kind == "materials" and self.selected and self.selected.crate then
+      self.fillTargetCrateID = self.selected.crate.id
+    end
     self.purchaseCycle = 1
+    self.activeBatchSize = 1
     self.purchaseSignature = nil
     self:Refresh(true)
   end

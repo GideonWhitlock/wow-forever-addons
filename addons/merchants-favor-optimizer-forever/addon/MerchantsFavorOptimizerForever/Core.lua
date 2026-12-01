@@ -3,7 +3,7 @@ local addonName, MFO = ...
 MFO.name = addonName
 MFO.label = "Merchant's Favor Optimizer: Forever"
 MFO.callerID = addonName
-MFO.defaults = { mode = "all", staleMinutes = 60, materialChangePercent = 10 }
+MFO.defaults = { mode = "all", staleMinutes = 60, materialChangePercent = 10, maxBatch = 20 }
 
 function MFO:CopyDefaults()
   MerchantsFavorOptimizerForeverDB = MerchantsFavorOptimizerForeverDB or {}
@@ -11,6 +11,9 @@ function MFO:CopyDefaults()
     if MerchantsFavorOptimizerForeverDB[key] == nil then
       MerchantsFavorOptimizerForeverDB[key] = value
     end
+  end
+  if tonumber(MerchantsFavorOptimizerForeverDB.maxBatch) == 5 then
+    MerchantsFavorOptimizerForeverDB.maxBatch = 20
   end
   self.db = MerchantsFavorOptimizerForeverDB
 end
@@ -128,6 +131,15 @@ function MFO:Rank(mode)
     return a.costPerFavor < b.costPerFavor
   end)
   return results, excluded
+end
+
+function MFO:BestBatchSize(result)
+  if self.db.mode ~= "all" or not result or not self.results or self.results[1] ~= result then
+    return 1
+  end
+  local runnerUp = self.results[2]
+  if runnerUp and result.costPerFavor > runnerUp.costPerFavor then return 1 end
+  return math.max(1, math.floor(tonumber(self.db.maxBatch) or 20))
 end
 
 function MFO:BuildQueue(result, mode)

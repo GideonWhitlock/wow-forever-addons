@@ -88,6 +88,27 @@ function MFO:SetNativeBuyQuantity(itemID)
   end
 end
 
+function MFO:RestorePendingQuantity(itemID)
+  local purchase = pendingPurchase
+  if not purchase or purchase.itemID ~= itemID then return end
+  nativeWanted = nativeWanted or {}
+  nativeWanted.name = purchase.searchName or self:ItemName(itemID)
+  nativeWanted.quantity = purchase.quantity
+  nativeWanted.open = false
+  for _, delay in ipairs({0.05, 0.25, 1, 2.5, 5}) do
+    C_Timer.After(delay, function()
+      local current = pendingPurchase
+      if current and current.itemID == itemID then
+        MFO:SetNativeBuyQuantity(itemID)
+      end
+    end)
+  end
+end
+
+function MFO:HandleCommodityResultsUpdated(itemID)
+  self:RestorePendingQuantity(itemID)
+end
+
 function MFO:HookNativeBuyFrame()
   local buyFrame = not nativeBuyHooked and AuctionHouseFrame and AuctionHouseFrame.CommoditiesBuyFrame
   if not buyFrame or not buyFrame.SetItemIDAndPrice then return end
@@ -216,6 +237,9 @@ end
 function MFO:CancelPendingPurchase()
   nativeWanted = nil
   self:ClearPendingPurchase()
+  self.purchaseCycle = 1
+  self.activeBatchSize = 1
+  self.purchaseSignature = nil
 end
 
 function MFO:ConfirmPendingPurchase()
@@ -243,8 +267,10 @@ function MFO:HandlePurchaseEvent(event, ...)
     self:ClearPendingPurchase()
     if self.OnOptimizerPurchaseSucceeded then self:OnOptimizerPurchaseSucceeded(kind) end
   elseif event == "COMMODITY_PURCHASE_FAILED" then
-    self:Print("The Auction House purchase failed. Nothing was bought; try again.")
-    self:ClearPendingPurchase()
+    purchase.state = "awaiting_native_buy"
+    self:Print("The auction changed before the purchase completed. The required quantity will be restored; press Buy again.")
+    if self.UpdatePurchaseButton then self:UpdatePurchaseButton() end
+    self:RestorePendingQuantity(purchase.itemID)
   end
 end
 
