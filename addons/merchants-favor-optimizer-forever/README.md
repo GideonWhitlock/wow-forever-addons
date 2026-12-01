@@ -16,6 +16,10 @@ An Auction House companion for World of Warcraft: Forever that ranks Waylaid Cra
 - You complete each purchase with WoW's own Buy button; after WoW confirms success, the optimiser advances from the crate to its matching material bundle.
 - Advances from the crate to its required materials only after the preceding purchase succeeds.
 - Never invokes WoW's protected purchase functions or attempts to press the native Buy button for you.
+- Provides a compact movable Waylaid Crate Filler button that works away from the Auction House and is toggled with `/mfo fill`.
+- Counts all equipped/reagent bags and split material stacks directly; when WoW requires one sufficient stack, the first click combines it and following clicks fill crates.
+- Automatically appears when filling or consolidation is available and hides after the final ready crate is handled.
+- At Marcy Baker or Dokimi, automatically accepts and hands in only the eight verified sealed-crate quests and refreshes the quartermaster after each reward. Forever closes the interaction after duplicate copies of the same Expert repeatable quest, so each additional identical Expert crate requires another deliberate NPC interaction.
 
 Artisan crates are displayed as unsupported data in the first build and are excluded from ranking until their precise Merchant's Favor rewards are verified.
 
@@ -29,11 +33,12 @@ Artisan crates are displayed as unsupported data in the first build and are excl
 ## Commands
 
 - `/mfo`
+- `/mfo fill`
 - `/merchantsfavor`
 
 ## Safety
 
-The add-on never performs a purchase. Its single guidance button opens the displayed item and quantity in WoW's normal Buy page, where you review the live listing and press WoW's own Buy button. A genuine purchase-success event advances the sequence to the matching materials. The chosen bundle remains locked until that sequence is complete. The add-on does not alter Auctionator settings or start duplicate scans.
+The add-on never performs a purchase. Its single guidance button opens the displayed item and quantity in WoW's normal Buy page, where you review the live listing and press WoW's own Buy button. A genuine purchase-success event advances the sequence to the matching materials. The chosen bundle remains locked until that sequence is complete. The add-on does not alter Auctionator settings or start duplicate scans. Quartermaster automation is always enabled, is ID-scoped to the eight verified `A Sealed Crate` quests, and cannot accept or complete unrelated quests.
 
 ## Author
 

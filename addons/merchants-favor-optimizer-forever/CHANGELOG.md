@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.1.10 — 2026-12-01
+
+- Added selectable **Buy ×5**, **Buy ×10**, **Buy ×15** and **Buy ×20** actions for the current best crate-plus-material bundle.
+- Batch purchases advance to the matching number of complete material bundles, such as five Apprentice Textiles crates followed by 100 Light Leather.
+- The next-material label now displays the multiplied batch quantity before it is pressed.
+- Pending-purchase text uses the full-width purchase row and a shorter label so it stays inside its button.
+- Adds a separate, movable 48-pixel **Waylaid Crate Filler** button that remains available away from the Auction House; toggle it from the optimiser or with `/mfo fill`.
+- Scans every backpack, equipped-bag and reagent-bag index plus the actual stack sizes, matching the proven Waylaid Crates approach instead of relying on WoW's aggregate item-count result.
+- Each secure player click uses one crate and its exact matching material stack; protected item use is never automated from bag events.
+- Binds the secure macro explicitly to the left mouse button using Forever's working `type1`/`macrotext1` button-up pattern.
+- Detects materials split across several stacks; the first deliberate click combines them and subsequent repeat-clicks fill crates, avoiding WoW's false not-enough-materials result.
+- Automatically shows the compact filler when a crate is fillable or needs stack consolidation, and hides it when no matching work remains.
+- Uses Forever's supported `C_Item.GetItemInfo` stack-size lookup with a guarded legacy fallback during consolidation.
+- Keeps batching disabled when the selected recommendation is no longer ranked first or the current mode is not Crate + materials.
+- Restores the optimiser's required quantity after WoW reports that an auction is no longer available instead of leaving the native Buy panel at one.
+- Automatically cycles through completed sealed-crate quests at both faction quartermasters, accepting, completing and claiming each crate turn-in in sequence.
+- Limits quest automation to the eight verified `A Sealed Crate` quest IDs, so unrelated quests and quartermaster dialogue are never selected.
+- Keeps sealed-crate hand-ins permanently enabled and retries the refreshed quartermaster list after each reward so the next crate opens automatically.
+- Requests a quartermaster gossip refresh after each verified crate reward, including on `QUEST_TURNED_IN`; Forever still closes the server interaction after another copy of the same Expert repeatable quest, so that specific duplicate requires a fresh player interaction.
+- Falls back to the exact `A Sealed Crate` title on Forever's quest-greeting screen when its modern gossip list is empty.
+
 ## 0.1.9 — 2026-12-01
 
 - Fixed a Lua error after opening a recommended material purchase when its display name had not been stored on the pending purchase record.
