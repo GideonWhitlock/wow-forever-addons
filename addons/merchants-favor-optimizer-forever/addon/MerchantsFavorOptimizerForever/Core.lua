@@ -3,7 +3,7 @@ local addonName, MFO = ...
 MFO.name = addonName
 MFO.label = "Merchant's Favor Optimizer: Forever"
 MFO.callerID = addonName
-MFO.defaults = { mode = "all", staleMinutes = 60, materialChangePercent = 10, maxBatch = 20 }
+MFO.defaults = { view = "crates", mode = "all", staleMinutes = 60, materialChangePercent = 10, maxBatch = 20, writPurchases = {} }
 
 function MFO:CopyDefaults()
   MerchantsFavorOptimizerForeverDB = MerchantsFavorOptimizerForeverDB or {}
@@ -16,6 +16,8 @@ function MFO:CopyDefaults()
     MerchantsFavorOptimizerForeverDB.maxBatch = 20
   end
   self.db = MerchantsFavorOptimizerForeverDB
+  if self.db.view ~= "writs" then self.db.view = "crates" end
+  self.db.writPurchases = self.db.writPurchases or {}
 end
 
 function MFO:Money(copper)
@@ -51,6 +53,100 @@ function MFO:RequestItemData()
       end
     end
   end
+  for _, writ in ipairs(self.WRITS or {}) do
+    for _, itemID in ipairs({writ.id, writ.requestedItemID}) do
+      if not requested[itemID] then
+        C_Item.RequestLoadItemDataByID(itemID)
+        requested[itemID] = true
+      end
+    end
+  end
+end
+
+function MFO:DailyWritKey()
+  local now = GetServerTime and GetServerTime() or time()
+  local remaining = C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset
+    and C_DateAndTime.GetSecondsUntilDailyReset() or nil
+  if remaining and remaining >= 0 then
+    return tostring(math.floor((now + remaining + 60) / 86400))
+  end
+  return date and date("%Y-%m-%d") or tostring(math.floor(now / 86400))
+end
+
+function MFO:GetWritPurchaseLog()
+  local key = self:DailyWritKey()
+  local logs = self.db.writPurchases or {}
+  self.db.writPurchases = logs
+  for oldKey in pairs(logs) do
+    if oldKey ~= key then logs[oldKey] = nil end
+  end
+  logs[key] = logs[key] or {}
+  return logs[key]
+end
+
+function MFO:IsWritQuestCompleted(questID)
+  if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
+    return C_QuestLog.IsQuestFlaggedCompleted(questID) == true
+  end
+  if IsQuestFlaggedCompleted then return IsQuestFlaggedCompleted(questID) == true end
+  return false
+end
+
+function MFO:IsWritQuestActive(questID)
+  return C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(questID) == true
+end
+
+function MFO:WritBlockedReason(writ)
+  if self:IsWritQuestCompleted(writ.questID) then return "completed today" end
+  if self:IsWritQuestActive(writ.questID) then return "quest already active" end
+  local writBags, writTotal = self:GetOwned(writ.id)
+  if writTotal > 0 then
+    return writBags > 0 and "writ already owned" or "writ already in bank"
+  end
+  if self:GetWritPurchaseLog()[writ.questID] then return "already purchased today" end
+  return nil
+end
+
+function MFO:MarkWritPurchased(writ)
+  if writ and writ.questID then self:GetWritPurchaseLog()[writ.questID] = true end
+end
+
+function MFO:EvaluateWrit(writ)
+  local blocked = self:WritBlockedReason(writ)
+  if blocked then return { writ = writ, blocked = true, reason = blocked } end
+  local bags, total = self:GetOwned(writ.requestedItemID)
+  local missing = math.max(0, writ.requestedCount - total)
+  local writPrice = self:GetPrice(writ.id)
+  local itemPrice = self:GetPrice(writ.requestedItemID)
+  if not writPrice or (missing > 0 and not itemPrice) then return nil end
+  local itemCost = (itemPrice or 0) * missing
+  local totalCost = writPrice + itemCost
+  return {
+    writ = writ,
+    writPrice = writPrice,
+    itemPrice = itemPrice,
+    itemBags = bags,
+    itemTotal = total,
+    missing = missing,
+    itemCost = itemCost,
+    totalCost = totalCost,
+    costPerReputation = totalCost / writ.reputation,
+  }
+end
+
+function MFO:RankWrits()
+  local results, blocked = {}, {}
+  for _, writ in ipairs(self.WRITS or {}) do
+    local result = self:EvaluateWrit(writ)
+    if result then
+      if result.blocked then table.insert(blocked, result) else table.insert(results, result) end
+    end
+  end
+  table.sort(results, function(a, b)
+    if a.costPerReputation == b.costPerReputation then return a.totalCost < b.totalCost end
+    return a.costPerReputation < b.costPerReputation
+  end)
+  return results, blocked
 end
 
 function MFO:Print(message)

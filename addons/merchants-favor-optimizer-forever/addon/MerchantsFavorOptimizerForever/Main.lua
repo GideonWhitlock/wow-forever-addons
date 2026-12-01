@@ -10,7 +10,12 @@ events:RegisterEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
 events:RegisterEvent("COMMODITY_SEARCH_RESULTS_UPDATED")
 events:RegisterEvent("COMMODITY_PURCHASE_SUCCEEDED")
 events:RegisterEvent("COMMODITY_PURCHASE_FAILED")
+events:RegisterEvent("CHAT_MSG_SYSTEM")
+events:RegisterEvent("UI_INFO_MESSAGE")
+events:RegisterEvent("PLAYER_MONEY")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
+events:RegisterEvent("PLAYER_ENTERING_WORLD")
+events:RegisterEvent("QUEST_LOG_UPDATE")
 events:RegisterEvent("GOSSIP_SHOW")
 events:RegisterEvent("QUEST_GREETING")
 events:RegisterEvent("QUEST_DETAIL")
@@ -30,9 +35,30 @@ events:SetScript("OnEvent", function(_, event, ...)
       message = (message or ""):lower():match("^%s*(.-)%s*$")
       if message == "fill" or message == "filler" then
         MFO:ToggleCrateFiller()
+      elseif message == "cancel" then
+        if MFO:IsPurchasePending() then
+          MFO:CancelPendingPurchase()
+          MFO:Print("Unfinished Auction House step cancelled.")
+        else
+          MFO:Print("There is no unfinished Auction House step.")
+        end
+      elseif message == "bought" then
+        if MFO.ConfirmPendingWritPurchase and MFO:ConfirmPendingWritPurchase() then
+          MFO:Print("Pending writ step marked as purchased; advancing the sequence.")
+        else
+          MFO:Print("There is no pending writ or requested-item purchase to advance.")
+        end
+      elseif message == "writ" or message == "writs" then
+        MFO.db.view = "writs"
+        MFO.frame:Show()
+        MFO:Refresh()
+      elseif message == "crate" or message == "crates" then
+        MFO.db.view = "crates"
+        MFO.frame:Show()
+        MFO:Refresh()
       elseif MFO.frame:IsShown() then MFO.frame:Hide() else MFO.frame:Show() end
     end
-    MFO:Print("Loaded. Type /mfo at the Auction House, or /mfo fill for the standalone crate filler.")
+    MFO:Print("Loaded. Type /mfo at the Auction House; use the Crates and Writs tabs to choose an optimiser.")
     C_Timer.After(1, function()
       if MFO.UpdateCrateFiller then MFO:UpdateCrateFiller(true) end
     end)
@@ -49,15 +75,28 @@ events:SetScript("OnEvent", function(_, event, ...)
     if MFO.Refresh then MFO:Refresh(true) end
   elseif event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" then
     if MFO.OpenNativeWanted then MFO:OpenNativeWanted() end
+    if MFO.SelectCheapestLegacyWrit then
+      MFO:SelectCheapestLegacyWrit()
+      for _, delay in ipairs({0.05, 0.20}) do
+        C_Timer.After(delay, function() MFO:SelectCheapestLegacyWrit() end)
+      end
+    end
   elseif event == "COMMODITY_SEARCH_RESULTS_UPDATED" then
     if MFO.HandleCommodityResultsUpdated then MFO:HandleCommodityResultsUpdated(...) end
   elseif event == "COMMODITY_PURCHASE_SUCCEEDED" or event == "COMMODITY_PURCHASE_FAILED" then
     if MFO.HandlePurchaseEvent then MFO:HandlePurchaseEvent(event, ...) end
+  elseif event == "CHAT_MSG_SYSTEM" or event == "UI_INFO_MESSAGE" then
+    if MFO.HandleAuctionSystemMessage then MFO:HandleAuctionSystemMessage(...) end
+  elseif event == "PLAYER_MONEY" then
+    if MFO.HandlePendingAuctionMoney then MFO:HandlePendingAuctionMoney() end
   elseif event == "PLAYER_REGEN_ENABLED" then
     if MFO.UpdateCrateFiller then MFO:UpdateCrateFiller(true) end
+  elseif event == "PLAYER_ENTERING_WORLD" or event == "QUEST_LOG_UPDATE" then
+    if MFO.Refresh then MFO:Refresh(true) end
   elseif event == "GOSSIP_SHOW" or event == "QUEST_GREETING" or event == "QUEST_DETAIL"
       or event == "QUEST_PROGRESS" or event == "QUEST_COMPLETE" or event == "QUEST_TURNED_IN" then
     if MFO.HandleCrateQuestEvent then MFO:HandleCrateQuestEvent(event, ...) end
+    if MFO.Refresh then MFO:Refresh(true) end
   end
 end)
 

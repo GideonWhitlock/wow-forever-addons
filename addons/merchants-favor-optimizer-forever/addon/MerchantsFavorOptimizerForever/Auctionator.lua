@@ -109,6 +109,25 @@ function MFO:HandleCommodityResultsUpdated(itemID)
   self:RestorePendingQuantity(itemID)
 end
 
+function MFO:SelectCheapestLegacyWrit()
+  local purchase = pendingPurchase
+  if not purchase or purchase.kind ~= "writ" or not GetNumAuctionItems
+      or not GetAuctionItemInfo or not SetSelectedAuctionItem then return false end
+  local resultCount = GetNumAuctionItems("list") or 0
+  local bestIndex, bestBuyout
+  for index = 1, resultCount do
+    local _, _, _, _, _, _, _, _, _, buyoutPrice, _, _, _, _, _, _, itemID =
+      GetAuctionItemInfo("list", index)
+    if itemID == purchase.itemID and buyoutPrice and buyoutPrice > 0
+        and (not bestBuyout or buyoutPrice < bestBuyout) then
+      bestIndex, bestBuyout = index, buyoutPrice
+    end
+  end
+  if not bestIndex then return false end
+  SetSelectedAuctionItem("list", bestIndex)
+  return true
+end
+
 function MFO:HookNativeBuyFrame()
   local buyFrame = not nativeBuyHooked and AuctionHouseFrame and AuctionHouseFrame.CommoditiesBuyFrame
   if not buyFrame or not buyFrame.SetItemIDAndPrice then return end
@@ -160,7 +179,10 @@ function MFO:SearchItem(itemID, quantity, searchName)
     return true
   end
   if AuctionFrame and AuctionFrame:IsShown() and BrowseName then
-    if AuctionFrameTab1 and PanelTemplates_GetSelectedTab(AuctionFrame) ~= 1 then
+    -- Forever's legacy Auction House can report a stale selected-tab index
+    -- after an Auctionator tab was open. Always click the native Buy tab so a
+    -- writ search cannot remain on Post Auctions/Sell.
+    if AuctionFrameTab1 then
       AuctionFrameTab1:Click()
     end
     resetClassicFilters()
@@ -199,6 +221,7 @@ function MFO:BeginNativePurchase(itemID, quantity, expectedTotal, kind, searchNa
     kind = kind,
     searchName = searchName,
     state = "opening",
+    moneyBefore = GetMoney and GetMoney() or nil,
   }
   if self.UpdatePurchaseButton then self:UpdatePurchaseButton() end
   local resolvedName = searchName or self:ItemName(itemID)
@@ -272,6 +295,70 @@ function MFO:HandlePurchaseEvent(event, ...)
     if self.UpdatePurchaseButton then self:UpdatePurchaseButton() end
     self:RestorePendingQuantity(purchase.itemID)
   end
+end
+
+local function normalizeAuctionMessage(value)
+  if type(value) ~= "string" then return nil end
+  value = string.gsub(value, "|c%x%x%x%x%x%x%x%x", "")
+  value = string.gsub(value, "|r", "")
+  value = string.gsub(value, "|H.-|h(.-)|h", "%1")
+  value = string.gsub(value, "’", "'")
+  return string.lower(value)
+end
+
+function MFO:ConfirmPendingWritPurchase()
+  local purchase = pendingPurchase
+  if not purchase or (purchase.kind ~= "writ" and purchase.kind ~= "writ_item") then return false end
+  local kind = purchase.kind
+  self:ClearPendingPurchase()
+  if self.OnOptimizerPurchaseSucceeded then self:OnOptimizerPurchaseSucceeded(kind) end
+  return true
+end
+
+function MFO:HandleAuctionSystemMessage(...)
+  local purchase = pendingPurchase
+  if not purchase or (purchase.kind ~= "writ" and purchase.kind ~= "writ_item") then return false end
+  local wantedName = normalizeAuctionMessage(purchase.searchName or self:ItemName(purchase.itemID))
+  local message
+  for index = 1, select("#", ...) do
+    local candidate = select(index, ...)
+    if type(candidate) == "string" and candidate == _G.ERR_AUCTION_BID_PLACED then
+      return self:ConfirmPendingWritPurchase()
+    end
+    local normalized = normalizeAuctionMessage(candidate)
+    if normalized and wantedName and string.find(normalized, wantedName, 1, true) then
+      message = candidate
+      break
+    end
+  end
+
+  if not message then return false end
+
+  local won = false
+  local normalizedMessage = normalizeAuctionMessage(message)
+  local wonFormat = _G.ERR_AUCTION_WON_S
+  if type(wonFormat) == "string" then
+    local prefix, suffix = string.match(wonFormat, "^(.-)%%s(.-)$")
+    if prefix then
+      local startsCorrectly = prefix == "" or string.sub(message, 1, string.len(prefix)) == prefix
+      local endsCorrectly = suffix == "" or string.sub(message, -string.len(suffix)) == suffix
+      won = startsCorrectly and endsCorrectly
+    end
+  end
+  if not won and normalizedMessage then
+    won = string.find(normalizedMessage, "you won an auction for", 1, true) ~= nil
+  end
+  if not won then return false end
+  return self:ConfirmPendingWritPurchase()
+end
+
+function MFO:HandlePendingAuctionMoney()
+  local purchase = pendingPurchase
+  if not purchase or (purchase.kind ~= "writ" and purchase.kind ~= "writ_item")
+      or not purchase.moneyBefore or not GetMoney then return false end
+  local currentMoney = GetMoney()
+  if currentMoney >= purchase.moneyBefore then return false end
+  return self:ConfirmPendingWritPurchase()
 end
 
 function MFO:RegisterAuctionatorUpdates()

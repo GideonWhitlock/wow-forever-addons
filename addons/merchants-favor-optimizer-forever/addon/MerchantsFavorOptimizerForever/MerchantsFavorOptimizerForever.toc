@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Merchant's Favor Optimizer: Forever
-## Notes: Ranks Waylaid Crates by Auctionator cost per Merchant's Favor and guides each purchase.
+## Notes: Ranks Waylaid Crates by cost per Favor and Craftsman's Writs by cost per reputation.
 ## Author: Gideon Whitlock
-## Version: 0.1.10
+## Version: 0.1.11
 ## SavedVariables: MerchantsFavorOptimizerForeverDB
 ## OptionalDeps: Auctionator, WaylaidCrates
 ## IconTexture: Interface\Icons\INV_Misc_Coin_01
@@ -11,6 +11,7 @@
 ## X-Website: https://github.com/GideonWhitlock/wow-forever-addons
 
 Data.lua
+WritData.lua
 Core.lua
 Inventory.lua
 Auctionator.lua

@@ -80,7 +80,7 @@ end
 function MFO:CreateUI()
   if self.frame then return end
   local frame = CreateFrame("Frame", "MerchantsFavorOptimizerForeverFrame", UIParent, "PortraitFrameTemplate")
-  frame:SetSize(470, 424)
+  frame:SetSize(470, 454)
   frame:SetFrameStrata("FULLSCREEN_DIALOG")
   frame:SetFrameLevel(100)
   frame:SetPoint("CENTER")
@@ -101,9 +101,31 @@ function MFO:CreateUI()
     frame.PortraitContainer.portrait:SetTexture("Interface\\Icons\\INV_Misc_Coin_01")
   end
 
+  self.sectionButtons = {}
+  for index, info in ipairs({{"crates", "Crates"}, {"writs", "Writs"}}) do
+    local button = makeButton(frame, info[2], 212)
+    if index == 1 then button:SetPoint("TOPLEFT", 18, -58)
+    else button:SetPoint("LEFT", self.sectionButtons[index - 1], "RIGHT", 10, 0) end
+    button.section = info[1]
+    addSelectedTabStyle(button)
+    button:SetScript("OnClick", function()
+      if MFO:IsPurchasePending() then
+        MFO:CancelPendingPurchase()
+        MFO:Print("Unfinished Auction House step cancelled.")
+      end
+      MFO.db.view = info[1]
+      MFO.purchaseCycle = 1
+      MFO.activeBatchSize = 1
+      MFO.purchaseSignature = nil
+      MFO.selected = nil
+      MFO:Refresh()
+    end)
+    self.sectionButtons[index] = button
+  end
+
   local status = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  status:SetPoint("TOPLEFT", 18, -62)
-  status:SetPoint("TOPRIGHT", -18, -62)
+  status:SetPoint("TOPLEFT", 18, -92)
+  status:SetPoint("TOPRIGHT", -18, -92)
   status:SetJustifyH("LEFT")
   self.statusText = status
 
@@ -113,7 +135,7 @@ function MFO:CreateUI()
   self.modeButtons = {}
   for index, info in ipairs(modes) do
     local button = makeButton(frame, info[2], index == 1 and 142 or 138)
-    if index == 1 then button:SetPoint("TOPLEFT", 16, -88)
+    if index == 1 then button:SetPoint("TOPLEFT", 16, -118)
     else button:SetPoint("LEFT", self.modeButtons[index - 1], "RIGHT", 4, 0) end
     button:SetScript("OnClick", function()
       MFO.db.mode = info[1]
@@ -128,7 +150,7 @@ function MFO:CreateUI()
   end
 
   local card = CreateFrame("Frame", nil, frame)
-  card:SetPoint("TOPLEFT", 18, -118)
+  card:SetPoint("TOPLEFT", 18, -148)
   card:SetSize(434, 128)
   local cardFill = card:CreateTexture(nil, "BACKGROUND")
   cardFill:SetAllPoints()
@@ -142,6 +164,7 @@ function MFO:CreateUI()
   local heading = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   heading:SetPoint("TOPLEFT", 10, -9)
   heading:SetText("Best crate + bundle")
+  self.detailHeading = heading
 
   local crateText = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   crateText:SetPoint("TOPLEFT", 10, -35)
@@ -174,7 +197,7 @@ function MFO:CreateUI()
   self.ownershipText = ownershipText
 
   local purchaseButton = makeButton(frame, "Buy next item", 434)
-  purchaseButton:SetPoint("TOPLEFT", 18, -254)
+  purchaseButton:SetPoint("TOPLEFT", 18, -284)
   purchaseButton:SetScript("OnClick", function() MFO:BuyNextPurchase() end)
   self.purchaseButton = purchaseButton
 
@@ -182,7 +205,7 @@ function MFO:CreateUI()
   for index, batchSize in ipairs({5, 10, 15, 20}) do
     local batchButton = makeButton(frame, "Buy ×" .. batchSize, 104)
     if index == 1 then
-      batchButton:SetPoint("TOPLEFT", 18, -284)
+      batchButton:SetPoint("TOPLEFT", 18, -314)
     else
       batchButton:SetPoint("LEFT", self.batchButtons[index - 1], "RIGHT", 6, 0)
     end
@@ -192,8 +215,9 @@ function MFO:CreateUI()
   end
 
   local openFiller = makeButton(frame, "Toggle compact crate filler", 434)
-  openFiller:SetPoint("TOPLEFT", 18, -314)
+  openFiller:SetPoint("TOPLEFT", 18, -344)
   openFiller:SetScript("OnClick", function() MFO:ToggleCrateFiller() end)
+  self.openFillerButton = openFiller
 
   local refresh = makeButton(frame, "Recalculate", 212)
   refresh:SetPoint("BOTTOMLEFT", 18, 42)
@@ -213,6 +237,7 @@ function MFO:CreateUI()
   note:SetPoint("BOTTOMLEFT", 20, 18)
   note:SetPoint("BOTTOMRIGHT", -20, 18)
   note:SetText("Open the exact item here, then press WoW's own Buy button. Success advances the bundle.")
+  self.instructionText = note
 
   frame:SetScript("OnShow", function() MFO:AnchorFrame(); MFO:Refresh() end)
   self:CreateCrateFillerUI()
@@ -308,17 +333,32 @@ function MFO:Refresh(silent)
   local status, color = self:PriceStatus()
   self.statusText:SetText(status)
   self.statusText:SetTextColor(unpack(colors[color] or colors.amber))
+  for _, button in ipairs(self.sectionButtons or {}) do
+    setSelectedTab(button, button.section == self.db.view)
+  end
+  local writView = self.db.view == "writs"
   for _, button in ipairs(self.modeButtons) do
+    button:SetShown(not writView)
     setSelectedTab(button, button.mode == self.db.mode)
+  end
+  if self.openFillerButton then self.openFillerButton:SetShown(not writView) end
+  if self.instructionText then
+    self.instructionText:SetText(writView
+      and "One copy per writ. Switching tabs cancels an unfinished search; /mfo cancel does the same."
+      or "Open the exact item here, then press WoW's own Buy button. Success advances the bundle.")
   end
   local keepSelection = self:IsPurchasePending() or (self.purchaseCycle or 1) > 1
   local lockedSelection = keepSelection and self.selected or nil
-  local results = self:Rank(self.db.mode)
+  local results, blocked
+  if writView then results, blocked = self:RankWrits() else results, blocked = self:Rank(self.db.mode) end
   self.results = results
+  self.blockedWrits = blocked
   self.selected = lockedSelection or results[1]
   self:RefreshDetail()
   if not silent and #results == 0 then
-    self:Print("No eligible recommendations. Run an Auctionator Full Scan or change mode.")
+    self:Print(writView
+      and "No eligible writ recommendation. Every priced writ may be completed, active, owned, purchased today, or missing Auctionator prices."
+      or "No eligible recommendations. Run an Auctionator Full Scan or change mode.")
   end
 end
 
@@ -370,6 +410,9 @@ end
 
 function MFO:RecommendationSignature(result)
   if not result then return "none" end
+  if self.db.view == "writs" then
+    return table.concat({"writs", result.writ and result.writ.id or 0, result.totalCost or 0}, ":")
+  end
   return table.concat({
     self.db.mode or "all",
     result.crate and result.crate.id or 0,
@@ -403,7 +446,9 @@ function MFO:ManualRecalculate()
 end
 
 function MFO:RefreshDetail()
+  if self.db.view == "writs" then return self:RefreshWritDetail() end
   local result = self.selected
+  if self.detailHeading then self.detailHeading:SetText("Best crate + bundle") end
   if not result then
     self.crateText:SetText("No priced recommendation available")
     self.materialText:SetText("Run an Auctionator Full Scan or change mode.")
@@ -431,7 +476,40 @@ function MFO:RefreshDetail()
   self:UpdatePurchaseButton()
 end
 
+function MFO:RefreshWritDetail()
+  local result = self.selected
+  if self.detailHeading then self.detailHeading:SetText("Best writ + requested item") end
+  for _, button in ipairs(self.batchButtons or {}) do button:Hide() end
+  if not result then
+    self.crateText:SetText("No eligible priced writ available")
+    self.materialText:SetText("Completed, active, owned and purchased-today writs are excluded.")
+    self.totalText:SetText("")
+    self.perText:SetText("")
+    self.ownershipText:SetText("Run an Auctionator Full Scan if eligible writs are missing prices.")
+    self.purchaseButton:SetText("No writ purchase available")
+    self.purchaseButton:Disable()
+    return
+  end
+  local writName = self:ItemName(result.writ.id)
+  local itemName = self:ItemName(result.writ.requestedItemID)
+  local signature = "writs:" .. result.writ.id
+  if self.purchaseSignature ~= signature then
+    self.purchaseSignature = signature
+    self.purchaseCycle = 1
+  end
+  self.crateText:SetText("|cffffd100Writ:|r " .. writName)
+  self.materialText:SetText("|cffffd100Requested item:|r " .. itemName .. " x" .. result.writ.requestedCount)
+  self.totalText:SetText("Total: |cffffffff" .. self:Money(result.totalCost) .. "|r")
+  self.perText:SetText("Per reputation: |cffffffff" .. self:Money(math.floor(result.costPerReputation + 0.5)) .. "|r")
+  self.ownershipText:SetText(string.format("%s • %d reputation • item owned %s • one order per day",
+    result.writ.tier, result.writ.reputation,
+    self:OwnershipText(result.writ.requestedItemID, result.writ.requestedCount)))
+  self.purchaseButton:Enable()
+  self:UpdatePurchaseButton()
+end
+
 function MFO:CurrentPurchaseSteps()
+  if self.db.view == "writs" then return {"writ", "writ_item"} end
   if self.db.mode == "materials" then return {"materials"} end
   if self.db.mode == "crate" then return {"crate"} end
   return {"crate", "materials"}
@@ -465,7 +543,18 @@ function MFO:UpdatePurchaseButton()
   local index = self.purchaseCycle or 1
   local kind = steps[index] or steps[1]
   local batchSize = math.max(1, self.activeBatchSize or 1)
-  if kind == "crate" then
+  if kind == "writ" then
+    self.purchaseButton:SetText("Buy writ: " .. self:ItemName(self.selected.writ.id) .. " x1")
+  elseif kind == "writ_item" then
+    local missing = math.max(0, self.selected.writ.requestedCount - self.selected.itemTotal)
+    if missing > 0 then
+      self.purchaseButton:SetText("Buy requested item: " .. self:ItemName(self.selected.writ.requestedItemID) .. " x" .. missing)
+    elseif self.selected.itemBags < self.selected.writ.requestedCount then
+      self.purchaseButton:SetText("Requested item is in the bank — withdraw first")
+    else
+      self.purchaseButton:SetText("Requested item already owned — finish")
+    end
+  elseif kind == "crate" then
     self.purchaseButton:SetText("Buy next: Waylaid Crate x" .. batchSize)
   else
     local name = self:ItemName(self.selected.bundle.itemID)
@@ -473,6 +562,10 @@ function MFO:UpdatePurchaseButton()
     self.purchaseButton:SetText("Buy next: " .. name .. " x" .. count)
   end
   self.purchaseButton:Enable()
+  if self.db.view == "writs" then
+    for _, button in ipairs(self.batchButtons or {}) do button:Hide() end
+    return
+  end
   local maxBatch = self:BestBatchSize(self.selected)
   local canStartBatch = kind == "crate" and batchSize == 1 and index == 1
   for _, button in ipairs(self.batchButtons or {}) do
@@ -482,6 +575,7 @@ function MFO:UpdatePurchaseButton()
 end
 
 function MFO:BuyBatchPurchase(batchSize)
+  if self.db.view == "writs" then return false end
   if self:IsPurchasePending() or not self.selected then return false end
   batchSize = math.floor(tonumber(batchSize) or 0)
   if batchSize < 5 or batchSize > self:BestBatchSize(self.selected) or batchSize % 5 ~= 0 then return false end
@@ -491,6 +585,7 @@ function MFO:BuyBatchPurchase(batchSize)
 end
 
 function MFO:BuyNextPurchase()
+  if self.db.view == "writs" then return self:BuyNextWritPurchase() end
   local result = self.selected
   if self:IsPurchasePending() then return self:ConfirmPendingPurchase() end
   if self:IsScanning() then
@@ -531,7 +626,63 @@ function MFO:BuyNextPurchase()
   return self:BeginNativePurchase(itemID, count, expectedTotal, kind, searchName)
 end
 
+function MFO:BuyNextWritPurchase()
+  local result = self.selected
+  if self:IsPurchasePending() then return self:ConfirmPendingPurchase() end
+  if self:IsScanning() then
+    self:Print("Auctionator is still scanning. Wait for it to finish, then press the purchase button again.")
+    return false
+  end
+  if not result or not result.writ then return false end
+  local current = self:EvaluateWrit(result.writ)
+  local index = self.purchaseCycle or 1
+  if not current and index == 1 then self:Refresh(); return false end
+  if index == 1 and current and current.blocked then
+    self:Print("That writ is no longer eligible: " .. tostring(current.reason) .. ".")
+    self:Refresh()
+    return false
+  end
+  current = current and not current.blocked and current or result
+  local changed = math.abs(current.totalCost - result.totalCost) / math.max(1, result.totalCost) * 100
+  if changed >= self.db.materialChangePercent then
+    self.purchaseCycle = 1
+    self.purchaseSignature = nil
+    self.selected = current
+    self:Refresh()
+    self:Print(string.format("Price changed by %.1f%%. Writ recommendation refreshed; click again to continue.", changed))
+    return false
+  end
+  if index == 1 then
+    return self:BeginNativePurchase(current.writ.id, 1, current.writPrice, "writ", self:ItemName(current.writ.id))
+  end
+  local missing = math.max(0, current.writ.requestedCount - current.itemTotal)
+  if missing <= 0 then
+    self.purchaseCycle = 1
+    self.purchaseSignature = nil
+    self:Refresh(true)
+    self:Print(current.itemBags < current.writ.requestedCount
+      and "The requested item is in your bank. Withdraw it before activating and delivering the writ."
+      or "You already own the requested item. The writ is ready to activate and deliver.")
+    return true
+  end
+  return self:BeginNativePurchase(current.writ.requestedItemID, missing,
+    current.itemPrice * missing, "writ_item", self:ItemName(current.writ.requestedItemID))
+end
+
 function MFO:OnOptimizerPurchaseSucceeded(kind)
+  if kind == "writ" and self.selected and self.selected.writ then
+    self:MarkWritPurchased(self.selected.writ)
+    self.purchaseCycle = 2
+    self:UpdatePurchaseButton()
+    return
+  elseif kind == "writ_item" then
+    self.purchaseCycle = 1
+    self.purchaseSignature = nil
+    self.selected = nil
+    self:Refresh(true)
+    self:UpdatePurchaseButton()
+    return
+  end
   local steps = self:CurrentPurchaseSteps()
   local index = self.purchaseCycle or 1
   if kind == "crate" and #steps > 1 then
