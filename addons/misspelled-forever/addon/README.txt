@@ -1,10 +1,11 @@
 MISSPELLED: FOREVER
 
-Version 1.1.18
+Version 1.1.21
 
 Misspelled: Forever checks the words you type into World of Warcraft chat.
-When completed words are not in the selected dictionary, those words are painted
-light blue by a visual overlay. The underlying Blizzard chat text is never modified.
+When completed words are not in the selected dictionary, those words receive a
+coloured underline. The underlying Blizzard or Prat chat text is never repainted
+or modified.
 Right-click a flagged word to replace it with a suggestion, ignore it for the
 current session, or add it permanently to your personal dictionary.
 
@@ -12,6 +13,9 @@ FEATURES
 
 - Checks completed words while you type without sending anything automatically.
 - Never rewrites Blizzard's chat or slash-command text.
+- Leaves Blizzard's native glyphs, caret, mouse selection and horizontal scrolling untouched.
+- Observes draft changes from a separate frame instead of joining chat edit-box scripts.
+- Uses a larger correction menu for comfortable reading.
 - Keeps protected chat activation untouched during combat and battleground transitions.
 - Right-click correction suggestions.
 - Long drafts keep spelling and right-click support while hiding overlays that cannot be positioned safely.

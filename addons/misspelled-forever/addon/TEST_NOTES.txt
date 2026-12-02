@@ -1,5 +1,48 @@
 MISSPELLED: FOREVER - LIVE TEST CHECKLIST
 
+Version 1.1.23 keeps the fallback caret at the end of the draft only. Type a
+sentence, then hold Left to move back through it. Confirm there is exactly one
+caret at every position and no second bar follows on its right. Return to the
+end and confirm the fallback caret is visible there again.
+
+Version 1.1.22 adds a persistent visual-only fallback caret. Open chat and type
+correctly and incorrectly spelled text; confirm the white insertion bar remains
+visible at the actual typing position. Move it with click, Left/Right and
+Home/End, then drag-select in both directions and replace the selection. The
+caret must remain visual-only: selection, editing and long-draft scrolling must
+still behave normally. Repeat the 1.1.21 underline and correction-menu checks.
+
+Version 1.1.21 removes all Misspelled hooks from the chat edit box itself. Open
+chat and confirm the caret is visible before typing, after the first character,
+after a completed word and after an underline appears. Drag-select left-to-right
+and right-to-left, replace the selection, click to reposition, and test
+Left/Right/Home/End plus long-draft overflow scrolling. Repeat with no other
+add-ons and with Prat, confirming the configured underline colour is unchanged.
+Right-click an underlined word and confirm the correction menu is comfortably
+readable at its new 125-percent scale; exercise a suggestion, Ignore All and Add
+to Dictionary. Finally repeat chat opening, typing and correction in combat and
+in a dungeon when safe to do so.
+
+Version 1.1.20 no longer repaints any chat letters. Completed misspellings in a
+short draft receive a thin coloured underline while Blizzard or Prat remains the
+only renderer of the glyphs. With Prat enabled and cyan channel text visible,
+confirm there are no doubled, partially cyan or haloed letters. Drag-select
+through normal and misspelled words in both directions, then replace the
+selection by typing. Confirm the native selection, caret and edits behave exactly
+as they do with Misspelled disabled. Also repeat click-to-place, mid-draft edits,
+Left/Right/Home/End, overflow scrolling and Alt+Up/Down history. Finally,
+right-click an underlined word and exercise a suggestion, Ignore All and Add to
+Dictionary.
+
+Version 1.1.19 restores Blizzard ownership of text selection, the insertion
+caret and horizontal scrolling. Type a draft longer than the edit-box width,
+then use Left, Right, Home and End to move through it. Click in the middle and
+insert/delete characters, drag-select text in both directions, and confirm the
+native selection and caret track the real edit position while the line scrolls.
+Repeat Alt+Up/Down history. Confirm completed misspellings in short drafts still
+highlight and retain suggestions, Ignore All and Add to Dictionary. Repeat with
+Prat if installed; Leatrix Plus chat options are not required for this test.
+
 Version 1.1.18 masks channel-coloured edit-box shadows with a neutral black
 overlay shadow. With Prat using a black background and a coloured edit box,
 choose a contrasting Misspelled colour and type several repeated misspellings.

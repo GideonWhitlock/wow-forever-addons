@@ -50,9 +50,9 @@ The Chat Edit box's edit cursor position is relative to characters that don't di
 chat edit text, i.e. item link tags, color tags, and texture tags.
 When we add, or remove, a color tag, to highlight a misspelled word,  we should adjust the
 cursor position so it acts natural.
-Historical note: older clients did not reliably fire OnCursorChanged for chat.
-Forever does fire it, and the current non-mutating overlay uses it only to keep
-the insertion caret visible; it never inserts colour tags into the edit text.
+Misspelled's current visual overlay never inserts colour tags into the edit text.
+It also leaves cursor, selection and horizontal scrolling entirely to Blizzard's
+chat edit box.
 
 Solution:
 Methods that insert or delete text from the ChatEditBox need to properly adjust the cursor
@@ -288,15 +288,13 @@ function Misspelled:OnInitialize()
 
 	-- Use timer-based approach for 11.2.7+
 	local self = Misspelled
+	self:StartEditBoxObserver()
 	C_Timer.After(0.1, function()
 		local n = _G.NUM_CHAT_WINDOWS or 10
 		for i = 1, n do
 			local editbox = _G["ChatFrame" .. i .. "EditBox"]
 			if editbox then
-				local hooked = self:IsHooked(editbox, "OnTextChanged")
-				if not hooked then
-					self:WireUpEditBox(editbox)
-				end
+				self:TrackEditBox(editbox)
 			end
 		end
 	end)
@@ -304,7 +302,7 @@ function Misspelled:OnInitialize()
 	if ChatEdit_ActivateChat ~= nil then
 		Misspelled:SecureHook("ChatEdit_ActivateChat")
 	elseif ChatFrameEditBox ~= nil then
-		Misspelled:WireUpEditBox(ChatFrameEditBox)
+		Misspelled:TrackEditBox(ChatFrameEditBox)
 	end
 	if ChatFrameUtil and type(ChatFrameUtil.ActivateChat) == "function" then
 		Misspelled:SecureHook(ChatFrameUtil, "ActivateChat", "ChatFrameUtil_ActivateChat")
@@ -348,31 +346,90 @@ function Misspelled:RegisterSlashCommands()
 end
 
 
-function Misspelled:WireUpEditBox(editbox)
-	Misspelled:SecureHookScript(editbox, "OnEscapePressed", Misspelled.EditBox_OnEscapePressed)
-	-- Never pre-hook Blizzard's Enter handler. Even when an add-on leaves the
-	-- command text unchanged, a pre-hook can taint protected commands such as
-	-- /target on Forever. Default chat spell checking is non-mutating below.
-	Misspelled:SecureHookScript(editbox, "OnTextChanged", Misspelled.EditBox_OnTextChanged)
-	-- Leatrix Plus can enable normal left/right cursor movement in chat. Refresh
-	-- the visual overlay when the insertion point moves so it never covers the
-	-- caret and makes those arrow-key movements appear to stop working.
-	Misspelled:SecureHookScript(editbox, "OnCursorChanged", Misspelled.EditBox_OnCursorChanged)
-	-- Forever does not always emit OnCursorChanged for Leatrix's arrow-key mode.
-	-- Watch only navigation keys as a fallback, then refresh on the next frame
-	-- after Blizzard has applied the new cursor position.
-	Misspelled:SecureHookScript(editbox, "OnKeyDown", Misspelled.EditBox_OnKeyDown)
-	Misspelled:SecureHookScript(editbox, "OnMouseUp", Misspelled.EditBox_OnMouseUp)
-	Misspelled:SecureHookScript(editbox, "OnEditFocusGained", Misspelled.EditBox_OnEditFocusGained)
-	Misspelled:SecureHookScript(editbox, "OnEditFocusLost", Misspelled.EditBox_OnEditFocusLost)
-	Misspelled:SecureHookScript(editbox, "OnUpdate", Misspelled.EditBox_OnUpdate)
+function Misspelled:TrackEditBox(editbox)
+	if not editbox or not editbox.GetText then
+		return
+	end
+	self.ObservedEditBoxes = self.ObservedEditBoxes or setmetatable({}, {__mode = "k"})
+	self.ObservedEditBoxes[editbox] = true
 end
 
--- AceHook's script callback receives the edit box first. Keep this adapter
--- separate from the colon-style implementation below so its self argument is
--- the add-on, not the edit box.
-function Misspelled.EditBox_OnMouseUp(editbox, button)
-	Misspelled:OnMouseUp(editbox, button)
+-- Observe chat from a separate frame. Hooking even a read-only callback directly
+-- into Forever's edit-box scripts can suppress its native caret and selection.
+-- This observer never writes cursor, selection, scroll or text state.
+function Misspelled:StartEditBoxObserver()
+	if self.EditBoxObserver then
+		return
+	end
+
+	self.ObservedEditBoxes = setmetatable({}, {__mode = "k"})
+	self.ObservedEditBoxText = setmetatable({}, {__mode = "k"})
+	self.ObservedEditBoxVisualState = setmetatable({}, {__mode = "k"})
+	local observer = CreateFrame("Frame")
+	observer:SetScript("OnUpdate", function(_, elapsed)
+		Misspelled:ObserveEditBoxes(elapsed)
+	end)
+	self.EditBoxObserver = observer
+end
+
+function Misspelled:ObserveEditBoxes(elapsed)
+	local n = _G.NUM_CHAT_WINDOWS or 10
+	for i = 1, n do
+		self:TrackEditBox(_G["ChatFrame" .. i .. "EditBox"])
+	end
+	self:TrackEditBox(_G.ChatFrameEditBox)
+
+	local observer = self.EditBoxObserver
+	local rightDown = _G.IsMouseButtonDown and _G.IsMouseButtonDown("RightButton") or false
+	if rightDown and not observer.RightButtonDown then
+		observer.RightClickEditBox = nil
+		for editbox in pairs(self.ObservedEditBoxes) do
+			if editbox.IsShown and editbox:IsShown() and editbox.IsMouseOver and editbox:IsMouseOver() then
+				observer.RightClickEditBox = editbox
+				break
+			end
+		end
+	elseif not rightDown and observer.RightButtonDown then
+		local editbox = observer.RightClickEditBox
+		observer.RightClickEditBox = nil
+		if editbox and editbox.IsShown and editbox:IsShown() then
+			self:OnMouseUp(editbox, "RightButton")
+		end
+	end
+	observer.RightButtonDown = rightDown
+
+	observer.TextCheckElapsed = (observer.TextCheckElapsed or 0) + (elapsed or 0)
+	if observer.TextCheckElapsed < 0.05 then
+		return
+	end
+	observer.TextCheckElapsed = 0
+
+	for editbox in pairs(self.ObservedEditBoxes) do
+		if editbox.IsShown and editbox:IsShown() then
+			local text = editbox:GetText() or ""
+			if self.ObservedEditBoxText[editbox] ~= text then
+				self.ObservedEditBoxText[editbox] = text
+				Misspelled.EditBox_OnTextChanged(editbox)
+			end
+
+			-- Forever does not consistently draw its native insertion caret. Keep a
+			-- visual-only fallback in sync from this separate observer. Reading the
+			-- cursor/focus state here does not replace or hook any edit-box script and
+			-- never writes text, selection, scrolling, focus or cursor position.
+			local cursorPosition = editbox.GetCursorPosition and editbox:GetCursorPosition() or nil
+			local hasFocus = not editbox.HasFocus or editbox:HasFocus()
+			local visualState = tostring(cursorPosition) .. ":" .. tostring(#text) .. ":"
+				.. tostring(editbox:GetWidth()) .. ":" .. tostring(hasFocus)
+			local caret = editbox.MisspelledVisibleCaret
+			if self.ObservedEditBoxVisualState[editbox] ~= visualState
+				or (hasFocus and (not caret or not caret:IsShown())) then
+				self.ObservedEditBoxVisualState[editbox] = visualState
+				self:UpdateVisualCaret(editbox)
+			end
+		elseif editbox.MisspelledCaretFrame then
+			editbox.MisspelledCaretFrame:Hide()
+		end
+	end
 end
 
 local function IsSlashCommand(text)
@@ -389,54 +446,102 @@ end
 
 local function HideVisualHighlights(editbox)
 	HideWordHighlights(editbox)
-	if editbox.MisspelledVisibleCaret then
-		editbox.MisspelledVisibleCaret:Hide()
+	if editbox.MisspelledCaretFrame then
+		editbox.MisspelledCaretFrame:Hide()
 	end
 end
 
 local function GetVisibleCaret(editbox, fontSize)
+	local frame = editbox.MisspelledCaretFrame
 	local caret = editbox.MisspelledVisibleCaret
-	if not caret then
-		-- Use a solid overlay bar instead of a font glyph. Some chat replacements
-		-- suppress caret-like glyphs while ordinary overlay textures remain visible.
-		caret = editbox:CreateTexture(nil, "OVERLAY", nil, 7)
+	if not frame or not caret then
+		-- Put the fallback in a separate, mouse-disabled sibling frame. It is not a
+		-- region of the EditBox itself, so it cannot replace native caret drawing or
+		-- capture drag selection. The only visible region is this two-pixel bar.
+		local parent = editbox:GetParent() or UIParent
+		frame = CreateFrame("Frame", nil, parent)
+		frame:SetAllPoints(editbox)
+		if frame.SetFrameStrata and editbox.GetFrameStrata then
+			frame:SetFrameStrata(editbox:GetFrameStrata())
+		end
+		if frame.SetFrameLevel and editbox.GetFrameLevel then
+			frame:SetFrameLevel(editbox:GetFrameLevel() + 10)
+		end
+		frame:EnableMouse(false)
+		caret = frame:CreateTexture(nil, "OVERLAY", nil, 7)
 		caret:SetColorTexture(1, 1, 1, 1)
+		editbox.MisspelledCaretFrame = frame
 		editbox.MisspelledVisibleCaret = caret
 	end
 
-	if caret.SetDrawLayer then
-		caret:SetDrawLayer("OVERLAY", 7)
-	end
 	caret:SetSize(2, (fontSize or 14) + 2)
-	return caret
+	return frame, caret
 end
 
-local function GetMatchingFontString(editbox, index)
+function Misspelled:UpdateVisualCaret(editbox)
+	local hasFocus = not editbox.HasFocus or editbox:HasFocus()
+	if not editbox.IsShown or not editbox:IsShown() or not hasFocus then
+		if editbox.MisspelledCaretFrame then
+			editbox.MisspelledCaretFrame:Hide()
+		end
+		return
+	end
+
+	if not editbox.MisspelledMeasure then
+		local measure = editbox:CreateFontString(nil, "OVERLAY")
+		measure:Hide()
+		editbox.MisspelledMeasure = measure
+	end
+
+	local measure = editbox.MisspelledMeasure
+	local font, size, flags = editbox:GetFont()
+	if font and size then
+		measure:SetFont(font, size, flags)
+	end
+	local text = editbox:GetText() or ""
+	local cursorPosition = editbox.GetCursorPosition and editbox:GetCursorPosition() or #text
+	-- Forever restores its native caret when the player moves back through the
+	-- draft. Showing our fallback there would produce two adjacent carets. The
+	-- fallback is needed only at the live typing position at the end, where this
+	-- client was observed not to draw the native caret.
+	if cursorPosition < #text then
+		if editbox.MisspelledCaretFrame then
+			editbox.MisspelledCaretFrame:Hide()
+		end
+		return
+	end
+	local leftInset, rightInset = editbox:GetTextInsets()
+	leftInset = leftInset or 0
+	rightInset = rightInset or 0
+	measure:SetText(text)
+	local textWidth = measure:GetStringWidth()
+	local visibleWidth = math.max(0, editbox:GetWidth() - leftInset - rightInset)
+	local scrollOffset = math.max(0, textWidth - visibleWidth)
+	measure:SetText(string_sub(text, 1, cursorPosition or 0))
+	local caretX = leftInset + measure:GetStringWidth() - scrollOffset
+	caretX = math.max(leftInset, math.min(editbox:GetWidth() - rightInset, caretX))
+
+	local frame, caret = GetVisibleCaret(editbox, size)
+	caret:ClearAllPoints()
+	caret:SetPoint("LEFT", editbox, "LEFT", caretX, 0)
+	frame:Show()
+	caret:Show()
+end
+
+local function GetMatchingUnderline(editbox, index)
 	editbox.MisspelledHighlightPool = editbox.MisspelledHighlightPool or {}
 	local highlight = editbox.MisspelledHighlightPool[index]
 	if not highlight then
-		-- Draw one complete visual copy of the edit-box line. Using separate
-		-- overlays for each word accumulates tiny font-width differences and lets
-		-- the channel-coloured text beneath show around later words.
-		highlight = editbox:CreateFontString(nil, "OVERLAY", nil, 6)
-		highlight:SetJustifyH("LEFT")
-		highlight:SetJustifyV("MIDDLE")
+		-- Never repaint the glyphs. A FontString above the edit box can obscure
+		-- Blizzard's selection/caret feedback, and Prat's differently positioned
+		-- channel-coloured glyphs can bleed around it. A Texture region has no
+		-- mouse scripts, so this underline cannot capture drag selection.
+		highlight = editbox:CreateTexture(nil, "OVERLAY", nil, 6)
 		editbox.MisspelledHighlightPool[index] = highlight
 	end
 	if highlight.SetDrawLayer then
 		highlight:SetDrawLayer("OVERLAY", 6)
 	end
-
-	local font, size, flags = editbox:GetFont()
-	if font and size then
-		highlight:SetFont(font, size, flags)
-	end
-	-- The edit box may use a channel-coloured shadow. Cover that underlying
-	-- shadow with a neutral black shadow at the same offset: copying it produces
-	-- a coloured halo, while recolouring it produces a doubled-looking word.
-	local shadowX, shadowY = editbox:GetShadowOffset()
-	highlight:SetShadowColor(0, 0, 0, 1)
-	highlight:SetShadowOffset(shadowX or 0, shadowY or 0)
 	return highlight
 end
 
@@ -444,13 +549,18 @@ end
 -- This keeps the familiar blue highlighting while avoiding colour codes and
 -- Enter-key hooks that can taint protected slash commands on Forever.
 function Misspelled:UpdateVisualHighlights(editbox)
-	-- Word overlays and the fallback insertion caret have different lifetimes.
-	-- A short/empty draft has no spelling overlay, but the user still needs the
-	-- caret. Clearing them together caused normal chat edits to hide the caret
-	-- until a later spell-check refresh happened.
 	HideWordHighlights(editbox)
 
 	local text = editbox:GetText() or ""
+	if text == "" or IsSlashCommand(text) then
+		return
+	end
+
+	local locations = WordLocations[editbox:GetName()]
+	if not locations then
+		return
+	end
+
 	if not editbox.MisspelledMeasure then
 		local measure = editbox:CreateFontString(nil, "OVERLAY")
 		measure:Hide()
@@ -469,73 +579,37 @@ function Misspelled:UpdateVisualHighlights(editbox)
 	measure:SetText(text)
 	local textWidth = measure:GetStringWidth()
 	local visibleWidth = math.max(0, editbox:GetWidth() - leftInset - rightInset)
-	local scrollOffset = math.max(0, textWidth - visibleWidth)
-	local cursorPosition = editbox:GetCursorPosition()
-	-- Leatrix's arrow-key chat mode can move the insertion point without drawing
-	-- Blizzard's native caret. Draw the fallback before the long-draft overlay
-	-- guard below. Pasted text commonly exceeds the edit box width; its inferred
-	-- end-aligned scroll keeps the caret visible while moving back through it.
-	local hasFocus = not editbox.HasFocus or editbox:HasFocus()
-	if cursorPosition ~= nil and hasFocus and editbox:IsShown() then
-		measure:SetText(string_sub(text, 1, cursorPosition))
-		local caretX = leftInset + measure:GetStringWidth() - scrollOffset
-		caretX = math.max(leftInset, math.min(editbox:GetWidth() - rightInset, caretX))
-		local caret = GetVisibleCaret(editbox, size)
-		caret:ClearAllPoints()
-		caret:SetPoint("LEFT", editbox, "LEFT", caretX, 0)
-		caret:Show()
-	elseif editbox.MisspelledVisibleCaret then
-		editbox.MisspelledVisibleCaret:Hide()
-	end
 	-- Forever does not expose the edit box's live horizontal scroll offset. Once
 	-- a draft is wider than the visible box, guessing that offset can paint a
-	-- highlight over the wrong word. Keep spelling, right-click corrections and
-	-- the visible caret active, but hide word overlays until the draft fits again.
+	-- highlight over the wrong word. Keep spelling and right-click corrections
+	-- active, but leave the entire visual line to Blizzard until the draft fits.
 	if textWidth > visibleWidth then
 		return
 	end
-	if text == "" or IsSlashCommand(text) then
-		return
-	end
-
-	local locations = WordLocations[editbox:GetName()]
-	if not locations then
-		return
-	end
-
-	local pieces = {}
-	local nextTextPos = 1
-	local highlighted = false
-	local colourCode = "|cff" .. string_sub(GetHighlightHex(), 2)
+	local shown = 0
 
 	for _, location in ipairs(locations) do
 		local cached = WordCache[location.Word]
-		-- GetCursorPosition is zero-based while the recorded word positions are
-		-- one-based. Do not paint the active word over the insertion caret. This
-		-- preserves a visible caret with Leatrix Plus arrow-key chat navigation;
-		-- the highlight returns as soon as the caret moves outside the word.
-		local cursorTouchesWord = cursorPosition ~= nil
-			and cursorPosition >= location.StartPos - 1
-			and cursorPosition <= location.EndPos
-		if cached and cached.Correct == false and not cursorTouchesWord then
-			table_insert(pieces, string_sub(text, nextTextPos, location.StartPos - 1))
-			table_insert(pieces, colourCode)
-			table_insert(pieces, string_sub(text, location.StartPos, location.EndPos))
-			table_insert(pieces, "|r")
-			nextTextPos = location.EndPos + 1
-			highlighted = true
-		end
-	end
+		if cached and cached.Correct == false then
+			local prefix = string_sub(text, 1, location.StartPos - 1)
+			local word = string_sub(text, location.StartPos, location.EndPos)
+			measure:SetText(prefix)
+			local prefixWidth = measure:GetStringWidth()
+			measure:SetText(word)
+			local wordWidth = measure:GetStringWidth()
+			local x = leftInset + prefixWidth
 
-	if highlighted then
-		table_insert(pieces, string_sub(text, nextTextPos))
-		local highlight = GetMatchingFontString(editbox, 1)
-		local baseR, baseG, baseB, baseA = editbox:GetTextColor()
-		highlight:SetTextColor(baseR or 1, baseG or 1, baseB or 1, baseA or 1)
-		highlight:ClearAllPoints()
-		highlight:SetPoint("LEFT", editbox, "LEFT", leftInset - scrollOffset, 0)
-		highlight:SetText(table_concat(pieces))
-		highlight:Show()
+			if x + wordWidth > leftInset and x < editbox:GetWidth() - rightInset then
+				shown = shown + 1
+				local highlight = GetMatchingUnderline(editbox, shown)
+				local r, g, b = GetHighlightColor()
+				highlight:ClearAllPoints()
+				highlight:SetPoint("LEFT", editbox, "LEFT", x, -math.max(2, (size or 12) / 2))
+				highlight:SetSize(math.max(1, wordWidth), 2)
+				highlight:SetColorTexture(r, g, b, 1)
+				highlight:Show()
+			end
+		end
 	end
 end
 
@@ -607,10 +681,7 @@ function Misspelled:ChatEdit_ActivateChat(editBox)
 		return
 	end
 
-	local hooked = Misspelled:IsHooked(editBox, "OnTextChanged")
-	if hooked == false then
-		Misspelled:WireUpEditBox(editBox)
-	end
+	Misspelled:TrackEditBox(editBox)
 end
 
 function Misspelled:ChatFrameUtil_ActivateChat(first, second)
@@ -622,8 +693,8 @@ function Misspelled:ChatFrameUtil_ActivateChat(first, second)
 	if editBox == ChatFrameUtil then
 		editBox = second
 	end
-	if editBox and editBox.GetText and not self:IsHooked(editBox, "OnTextChanged") then
-		self:WireUpEditBox(editBox)
+	if editBox and editBox.GetText then
+		self:TrackEditBox(editBox)
 	end
 end
 
@@ -667,61 +738,6 @@ function Misspelled.EditBox_OnTextChanged(editbox)
 
 	-- Wait for a delimiter before marking the word being typed at the end.
 	Misspelled:SpellCheckChat(editbox, editbox:GetCursorPosition() == #text)
-end
-
-function Misspelled.EditBox_OnCursorChanged(editbox)
-	Misspelled:UpdateVisualHighlights(editbox)
-end
-
-function Misspelled.EditBox_OnEditFocusGained(editbox)
-	-- Focus can return without changing either the text or cursor position.
-	-- Refresh explicitly so a caret hidden on the previous focus loss returns.
-	C_Timer.After(0, function()
-		if editbox and editbox.IsShown and editbox:IsShown() then
-			Misspelled:UpdateVisualHighlights(editbox)
-		end
-	end)
-end
-
-function Misspelled.EditBox_OnEditFocusLost(editbox)
-	HideVisualHighlights(editbox)
-end
-
-function Misspelled.EditBox_OnUpdate(editbox, elapsed)
-	-- Some Forever chat combinations move the insertion point without emitting
-	-- OnCursorChanged, and can also redraw the edit box after our key callback.
-	-- Check only the focused box at a low frequency so the fallback caret heals
-	-- itself without repeatedly rebuilding every inactive chat frame.
-	if editbox.HasFocus and not editbox:HasFocus() then
-		return
-	end
-
-	editbox.MisspelledCaretRefreshElapsed = (editbox.MisspelledCaretRefreshElapsed or 0) + (elapsed or 0)
-	if editbox.MisspelledCaretRefreshElapsed < 0.05 then
-		return
-	end
-	editbox.MisspelledCaretRefreshElapsed = 0
-
-	local caret = editbox.MisspelledVisibleCaret
-	local cursorPosition = editbox:GetCursorPosition()
-	local text = editbox:GetText() or ""
-	local state = tostring(cursorPosition) .. ":" .. tostring(#text) .. ":" .. tostring(editbox:GetWidth())
-	if not caret or not caret:IsShown() or state ~= editbox.MisspelledCaretState then
-		editbox.MisspelledCaretState = state
-		Misspelled:UpdateVisualHighlights(editbox)
-	end
-end
-
-function Misspelled.EditBox_OnKeyDown(editbox, key)
-	if key ~= "LEFT" and key ~= "RIGHT" and key ~= "HOME" and key ~= "END" then
-		return
-	end
-
-	C_Timer.After(0, function()
-		if editbox and editbox.IsShown and editbox:IsShown() then
-			Misspelled:UpdateVisualHighlights(editbox)
-		end
-	end)
 end
 
 function Misspelled.EditBox_OnEscapePressed(editbox)
@@ -1392,6 +1408,9 @@ function Misspelled:OnMouseUp(editbox, button)
 
 						RightClickedEditBox = editbox
 
+						if MisspelledSuggestions_DropDown.SetScale then
+							MisspelledSuggestions_DropDown:SetScale(1.25)
+						end
 						ToggleDropDownMenu(1, nil, MisspelledSuggestions_DropDown, "cursor")
 				else
 					RightClickedWord = nil

@@ -2,6 +2,42 @@
 
 This file records public release versions and verified changes only.
 
+## 1.1.23 — 2026-12-02
+
+- Prevents a duplicate cursor when Forever restores its native caret while the
+  player moves left through an existing draft.
+- Shows the visual fallback only at the live typing position at the end of the
+  text, where the Forever client was confirmed not to draw its native caret.
+
+## 1.1.22 — 2026-12-02
+
+- Adds a persistent visual-only insertion caret for Forever builds that do not
+  reliably draw Blizzard's native chat cursor.
+- Drives the fallback from a separate read-only observer and renders it in a
+  mouse-disabled sibling frame without changing text, focus, selection,
+  scrolling or the edit box's real cursor position.
+- Keeps the hook-free edit-box design, 125-percent correction menu and configured
+  underline colour.
+
+## 1.1.21 — 2026-12-02
+
+- Removes every Misspelled script hook from Blizzard chat edit boxes so native
+  drag-selection remains entirely under client control.
+- Observes text and right-click releases from a separate non-interactive frame.
+- Enlarges the correction context menu by 25 percent for readability.
+
+## 1.1.20 — 2026-12-01
+
+- Replaces overpainted misspelling glyphs with non-interactive coloured
+  underlines, leaving Blizzard and Prat as the only renderers of chat text.
+- Prevents overlay glyphs from obscuring native drag-selection and caret feedback.
+
+## 1.1.19 — 2026-11-30
+
+- Restores Blizzard's native mouse-drag selection and horizontal scrolling by
+  removing the previous synthetic-caret polling hooks and duplicate line overlay.
+- Retains per-word spell checking and right-click corrections.
+
 ## 1.1.18 — 2026-11-19
 
 - Prevents Prat's channel-coloured font shadow from appearing as a cyan glow

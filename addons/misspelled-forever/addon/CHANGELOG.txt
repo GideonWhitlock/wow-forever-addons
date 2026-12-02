@@ -1,3 +1,45 @@
+Misspelled: Forever 1.1.23
+
+- Prevents a duplicate cursor when Forever restores its native caret while the
+  player moves left through an existing draft.
+- Shows the visual fallback only at the live typing position at the end of the
+  text, where the Forever client was confirmed not to draw its native caret.
+
+Misspelled: Forever 1.1.22
+
+- Adds a persistent visual-only insertion caret for Forever builds that do not
+  reliably draw Blizzard's native chat cursor.
+- Drives the fallback from the existing separate read-only observer and renders
+  it in a mouse-disabled sibling frame without changing text, focus, selection,
+  scrolling or the edit box's real cursor position.
+- Keeps the 1.1.21 hook-free edit-box design, 125-percent correction menu and
+  configured underline colour.
+
+Misspelled: Forever 1.1.21
+
+- Removes every Misspelled script hook from Blizzard chat edit boxes so native
+  caret drawing and drag-selection remain entirely under client control.
+- Observes text and right-click releases from a separate non-interactive frame,
+  preserving underlines and correction actions without altering edit-box scripts.
+- Enlarges the correction context menu by 25 percent for readability.
+- Preserves the configured underline colour and Prat-compatible glyph rendering.
+
+Misspelled: Forever 1.1.20
+
+- Replaces overpainted misspelling glyphs with non-interactive coloured
+  underlines, leaving Blizzard and Prat as the only renderers of chat text.
+- Prevents overlay glyphs from obscuring native drag-selection and caret
+  feedback or allowing Prat's cyan text to bleed around recoloured letters.
+- Preserves right-click corrections, plain-text drafts and long-draft safety.
+
+Misspelled: Forever 1.1.19
+
+- Restores Blizzard's native mouse-drag selection, insertion caret and horizontal
+  scrolling by removing the add-on's synthetic caret and polling hooks.
+- Stops drawing a full duplicate chat line above Blizzard's edit box; only
+  misspelled words receive a visual overlay.
+- Keeps long drafts, spelling checks and right-click corrections non-mutating.
+
 Misspelled: Forever 1.1.18
 
 - Prevents Prat's channel-coloured font shadow from appearing as a cyan glow
