@@ -1,5 +1,17 @@
 # Utility Helper: Forever changelog
 
+## 0.1.38
+
+- Fixed custom player-buff reminders disappearing outside combat after arrange mode closed.
+- Existing saved custom self-buffs are normalised automatically; they do not need to be deleted and re-added.
+- Newly added player-buff utilities are stored with the same maintenance classification as built-in self-buffs.
+
+## 0.1.37
+
+- Newly added custom utilities now open on the settings page where their entry appears instead of remaining hidden on an earlier page.
+- Custom utility rows now have a dedicated **Delete** button. Removing one also clears its saved binding, position and hidden state.
+- `/uh remove <spellID>` uses the same cleanup path and reports a clearer result.
+
 ## 0.1.36
 
 - Fixed Druid shapeshift reminders being silently suppressed when WoW: Forever

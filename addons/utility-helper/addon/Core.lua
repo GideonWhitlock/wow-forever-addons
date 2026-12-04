@@ -153,6 +153,12 @@ function U.BuildEntries()
         local learned = U.ResolveSpell(source.id, source.petSpell)
         if not learned or (source.replacedBy and U.ResolveSpell(source.replacedBy, source.petSpell)) then return end
         local e = {}; for k, v in pairs(source) do e[k] = v end
+        -- Custom entries predate the maintenance/self-buff flags used by the
+        -- secure outside-combat owner. Normalise every prepared player buff so
+        -- existing saved custom reminders behave like built-in self-buffs.
+        if e.rule == "buff" and e.target == "player" then
+            e.missingAura, e.selfBuff, e.maintenance = true, true, true
+        end
         e.spellID, e.name, e.icon, e.slot, e.bank = learned.id, learned.name, learned.icon, learned.slot, learned.bank
         if e.choiceBuffs then
             -- Catalogue IDs describe spell families, while Classic-style ranks

@@ -76,15 +76,9 @@ function U.Command(message)
         local ok, result = U.AddCustom(tonumber(args[2]), args[3], args[4], args[5]); U.Print(result)
         if ok then U.Rebuild() end
     elseif cmd == "remove" then
-        local id = tonumber(args[2]); local removed = 0
-        for i = #U.db.custom, 1, -1 do
-            if U.db.custom[i].id == id then
-                local key = U.db.custom[i].key
-                U.db.bindings[key], U.db.positions[key], U.db.hidden[key] = nil, nil, nil
-                table.remove(U.db.custom, i); removed = removed + 1
-            end
-        end
-        U.Rebuild(); U.Print("Removed " .. removed .. " custom rules.")
+        local removed, result = U.RemoveCustom(tonumber(args[2]))
+        if removed > 0 then U.Rebuild() end
+        U.Print(result)
     else U.Print("Use /uh help for commands.") end
 end
 local function start()

@@ -1,6 +1,14 @@
 # Utility Helper: Forever
 
-Version **0.1.36** for **WoW: Forever 1.60.1**, interface **16001**.
+Version **0.1.38** for **WoW: Forever 1.60.1**, interface **16001**.
+
+**Custom player-buff reminders now remain available outside combat.** Existing
+saved entries are normalised automatically, and newly added player buffs use
+the same maintenance handling as built-in self-buffs.
+
+**Custom utilities are now easier to find and remove.** Adding one opens the
+settings page containing its entry, and custom rows have a dedicated Delete
+button that also clears their saved binding, position and hidden state.
 
 **Druid control-break reminders now survive restricted combat details.** When
 the client confirms an active control effect but withholds its exact category,

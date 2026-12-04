@@ -1,4 +1,22 @@
-# Utility Helper: Forever 0.1.36 — verification record
+# Utility Helper: Forever 0.1.38 — verification record
+
+## 0.1.38 custom self-buff maintenance
+
+- Existing saved custom player buffs are normalised during catalogue build so
+  they use the maintenance owner and remain available outside combat.
+- Newly added player-buff rules persist the same self-buff and maintenance
+  classification.
+- Focused regression coverage verifies both the legacy saved-entry path and
+  the newly added-entry path.
+
+## 0.1.37 custom utility management
+
+- Adding a custom utility now opens the final settings page where the new row
+  is listed instead of leaving it out of view on a later page.
+- Custom rows expose a dedicated Delete action. Focused coverage verifies that
+  exact-row deletion also clears the saved binding, position and hidden state.
+- Lua 5.1 syntax, all 18 behaviour suites and the full extended regression set
+  pass against the 0.1.37 source.
 
 ## 0.1.36 restricted control-detail handling
 

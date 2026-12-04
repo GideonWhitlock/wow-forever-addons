@@ -48,6 +48,7 @@ function U.RefreshOptions()
                 or (U.ruleLabels[e.rule] .. "  |  " .. e.target))
             row.bind:SetText(reminder and "Use action bar" or (U.db.bindings[e.key] or "Bind key"))
             row.bind:SetEnabled(not reminder)
+            row.clear:SetText(e.key:match("^CUSTOM:") and "Delete" or "Clear")
         end
     end
     p.refreshing = false
@@ -267,7 +268,16 @@ function U.BuildOptions()
         row.label = text(row, "", 65, -1); row.label:SetWidth(340)
         row.rule = text(row, "", 65, -17); row.rule:SetTextColor(0.55, 0.68, 0.78)
         row.bind = button(row, "", 464, -4, 130, function() U.CaptureBinding(row.entry) end)
-        button(row, "Clear", 604, -4, 60, function() U.SetBinding(row.entry.key, nil); U.RefreshOptions() end)
+        row.clear = button(row, "Clear", 604, -4, 60, function()
+            if not row.entry then return end
+            if row.entry.key:match("^CUSTOM:") then
+                local removed, message = U.RemoveCustom(row.entry.key)
+                p.message:SetText(message)
+                if removed > 0 then U.Rebuild() end
+            else
+                U.SetBinding(row.entry.key, nil); U.RefreshOptions()
+            end
+        end)
         p.rows[i] = row
     end
     p.message = text(p, "Select an ability's Bind key button, then press your preferred key.", 25, -578)
@@ -312,7 +322,11 @@ function U.BuildOptions()
         local id = tonumber(p.customID:GetText())
         local ok, message = U.AddCustom(id, rules[p.customRule], targets[p.customTarget])
         p.message:SetText(message)
-        if ok then p.customID:SetText(""); p.customID:ClearFocus(); U.Rebuild() end
+        if ok then
+            p.customID:SetText(""); p.customID:ClearFocus(); U.Rebuild()
+            p.page = math.max(1, math.ceil(#(U.availableEntries or {}) / 7))
+            U.RefreshOptions()
+        end
     end)
     local note = text(p, "Find Spell ID lets you click a learned spell in the spellbook. Low mana + safe health uses the mana and health sliders.\nIn combat, 0% fades inactive icons but keeps fixed click areas. Arrange cannot cast.", 24, -675)
     note:SetWidth(668); note:SetTextColor(0.62, 0.7, 0.8)
@@ -382,7 +396,25 @@ function U.AddCustom(id, rule, target, dispels)
     local key = "CUSTOM:" .. id .. ":" .. rule .. ":" .. target
     for _, e in ipairs(U.db.custom) do if e.key == key then return false, "This custom utility already exists." end end
     local types = {}; for kind in string.gmatch(dispels or "Magic", "[^,]+") do types[kind] = true end
+    local selfBuff = rule == "buff" and target == "player"
     U.db.custom[#U.db.custom + 1] = {key = key, id = id, class = "ALL", rule = rule, target = target,
-        label = learned.name .. " (custom)", dispels = types, missingAura = rule == "buff"}
+        label = learned.name .. " (custom)", dispels = types, missingAura = rule == "buff",
+        selfBuff = selfBuff or nil, maintenance = selfBuff or nil}
     return true, "Added " .. learned.name
+end
+
+function U.RemoveCustom(identifier)
+    if InCombatLockdown() then return 0, "Remove utilities after combat." end
+    local removed = 0
+    for i = #U.db.custom, 1, -1 do
+        local entry = U.db.custom[i]
+        local matches = type(identifier) == "string" and entry.key == identifier
+            or type(identifier) == "number" and entry.id == identifier
+        if matches then
+            U.db.bindings[entry.key], U.db.positions[entry.key], U.db.hidden[entry.key] = nil, nil, nil
+            table.remove(U.db.custom, i)
+            removed = removed + 1
+        end
+    end
+    return removed, "Removed " .. removed .. " custom " .. (removed == 1 and "utility." or "utilities.")
 end
