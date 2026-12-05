@@ -6,7 +6,14 @@ local scheduled = {}
 local baselineCallbacks = {}
 local whispers = {}
 local helpfulAuras = {
-    { auraInstanceID = 6001, spellId = 1126, isHelpful = true, sourceUnit = "nameplate1" },
+    {
+        auraInstanceID = 6001,
+        spellId = 1126,
+        isHelpful = true,
+        sourceUnit = "nameplate1",
+        duration = 3600,
+        expirationTime = 5000,
+    },
 }
 local eventHandler
 local now = 3000
@@ -83,6 +90,13 @@ assert(#scheduled == 0 and #whispers == 0, "relogging with an existing buff must
 baselineCallbacks[1]()
 assert(#scheduled == 0 and #whispers == 0, "a superseded world-entry baseline callback must not arm detection")
 baselineCallbacks[2]()
+
+eventHandler(nil, "UNIT_AURA", "player", {
+    isFullUpdate = false,
+    addedAuras = { helpfulAuras[1] },
+})
+assert(#scheduled == 0 and #whispers == 0,
+    "a delayed added-aura replay of an application claimed by the world-entry baseline must remain silent")
 
 eventHandler(nil, "UNIT_SPELLCAST_SUCCEEDED", "nameplate1", "Stale-Cast", 7001)
 eventHandler(nil, "PLAYER_ENTERING_WORLD")

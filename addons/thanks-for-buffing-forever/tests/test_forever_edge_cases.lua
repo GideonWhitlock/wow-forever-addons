@@ -128,6 +128,9 @@ assert(#whispers == 0, "entering combat before the timer fires should defer deli
 combat = false
 eventHandler(nil, "PLAYER_REGEN_ENABLED")
 assert(#whispers == 1 and whispers[1].target == "One Realm", "combat-deferred delivery should send when combat ends")
+assert(#scheduled == 3 and scheduled[3].delay == 0.25, "combat exit should schedule the post-combat aura refresh")
+scheduled[3].callback()
+table.remove(scheduled, 3)
 now = now + 600
 SetDirectAuraExpiration(5300)
 eventHandler(nil, "UNIT_AURA", "player", directAura)

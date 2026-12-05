@@ -43,7 +43,7 @@ It waits a random 3–10 seconds, chooses from a player-editable list of 15 defa
 
 ## Supported clients
 
-Version 1.0.26 includes TOCs for:
+Version 1.0.27 includes TOCs for:
 
 | Client | Interface |
 | --- | ---: |
@@ -53,9 +53,9 @@ Version 1.0.26 includes TOCs for:
 | Burning Crusade Classic | 20506 |
 | Classic Era | 11509 |
 
-Only the Forever path is currently claimed for release targeting. Version 1.0.26 adds non-destructive copying from another character's saved phrase list and retains the 1.0.25 protected-aura safeguards. It retains the exact aura-caster evidence requirement, local rolling audit, per-character phrase lists, caster/spell safeguards, Options → AddOns editor, Forever-safe text-height fallback and draggable minimap shortcut. Left-click opens the phrase editor, right-click enables or disables automatic thanks, and Alt-drag moves the shortcut around the minimap without swallowing a normal click. Live testing previously confirmed that Forever blocks combat-log registration, so that API remains disabled on this branch. The other manifests remain source-visible but are not live-verified release targets.
+Only the Forever path is currently claimed for release targeting. Version 1.0.27 prevents an already-active long-duration buff from being thanked again when WoW replays it after a boat or continent transition. It retains the 1.0.26 copy-from-character editor, exact aura-caster evidence requirement, local rolling audit, per-character phrase lists, caster/spell safeguards, Options → AddOns editor, Forever-safe text-height fallback and draggable minimap shortcut. Left-click opens the phrase editor, right-click enables or disables automatic thanks, and Alt-drag moves the shortcut around the minimap without swallowing a normal click. Live testing previously confirmed that Forever blocks combat-log registration, so that API remains disabled on this branch. The other manifests remain source-visible but are not live-verified release targets.
 
-The 1.0.26 source includes copy-from-character editor coverage plus early- and post-combat aura-access regressions alongside the strict exact-caster, audit, Forever editor, phrase editing, multi-word recipient, protected-aura, grouped-buff and unsafe-attribution checks.
+The 1.0.27 source adds world-transition aura-replay coverage alongside the copy-from-character, early- and post-combat aura-access, strict exact-caster, audit, Forever editor, phrase editing, multi-word recipient, protected-aura, grouped-buff and unsafe-attribution checks.
 
 ## How detection works
 
@@ -79,7 +79,7 @@ The addon stores its enabled/disabled setting and per-character local phrase lis
 
 ## Repository layout
 
-- `addon/ThanksForTheBuffForever/` — the version 1.0.26 source and TOCs
+- `addon/ThanksForTheBuffForever/` — the version 1.0.27 source and TOCs
 - `tests/` — standalone Lua behaviour tests for Forever and Classic detection paths
 - `.github/ISSUE_TEMPLATE/` — the project-specific public bug-report form
 

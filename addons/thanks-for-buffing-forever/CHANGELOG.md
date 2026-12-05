@@ -2,6 +2,13 @@
 
 All notable changes to Thanks for Buffing: Forever are recorded here.
 
+## 1.0.27 — 2026-12-05
+
+- Prevents an existing long-duration buff from being thanked again when a boat
+  or continent transition replays it as an added aura after world entry.
+- Primes continuous caster-and-spell applications from the settling baseline
+  and adds regression coverage for delayed post-transition aura replays.
+
 ## 1.0.26 — 2026-11-23
 
 - Adds a character picker to the phrase editor for quickly loading another

@@ -1540,6 +1540,41 @@ local function HandleAura(aura)
     return false
 end
 
+-- World entry can replay an aura that was already visible in the settling
+-- snapshot as an incremental "added" aura several seconds later. Remember
+-- the exact caster/spell application while taking that baseline so the replay
+-- is rejected by ClaimAuraApplication without ever scheduling a whisper.
+local function ClaimExistingAuraApplication(aura)
+    if not aura or IsSecret(aura) then
+        return
+    end
+
+    local isHelpful = aura.isHelpful
+    local spellID = aura.spellId
+    if IsSecret(isHelpful) or not isHelpful or IsSecret(spellID) or type(spellID) ~= "number"
+        or IGNORED_AURA_SPELL_IDS[spellID]
+    then
+        return
+    end
+
+    local sourceUnit = aura.sourceUnit
+    if IsSecret(sourceUnit) then
+        sourceUnit = nil
+    end
+
+    local casterGUID, _, casterKnown = GetCasterFromUnit(sourceUnit)
+    if not casterKnown then
+        local auraInstanceID = aura.auraInstanceID
+        if not IsSecret(auraInstanceID) then
+            casterGUID = select(1, GetCasterFromAuraInstance(auraInstanceID))
+        end
+    end
+
+    if casterGUID then
+        ClaimAuraApplication(casterGUID, spellID, aura)
+    end
+end
+
 local function GetAuraSnapshotKey(aura)
     if not aura or IsSecret(aura) then
         return nil
@@ -1602,7 +1637,7 @@ local function IsAuraAccessRestricted()
         or (UnitAffectingCombat and UnitAffectingCombat("player"))
 end
 
-local function RefreshHelpfulAuraSnapshot(processNewAuras)
+local function RefreshHelpfulAuraSnapshot(processNewAuras, claimExistingApplications)
     if IsAuraAccessRestricted() then
         return false
     end
@@ -1613,6 +1648,9 @@ local function RefreshHelpfulAuraSnapshot(processNewAuras)
         local key = GetAuraSnapshotKey(aura)
         if key then
             currentAuras[key] = true
+            if claimExistingApplications then
+                ClaimExistingAuraApplication(aura)
+            end
             if processNewAuras and auraSnapshotInitialized and not knownHelpfulAuras[key] then
                 newlyAdded[#newlyAdded + 1] = aura
             end
@@ -1676,7 +1714,7 @@ local function HandleUnitAura(updateInfo)
         -- world entry are still settling. Keep the baseline current, but do
         -- not treat any of those auras as a genuinely new application.
         if not IsAuraAccessRestricted() then
-            RefreshHelpfulAuraSnapshot(false)
+            RefreshHelpfulAuraSnapshot(false, true)
         end
         return
     end
@@ -1845,7 +1883,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
 
     if event == "PLAYER_ENTERING_WORLD" then
         ResetTransientDetectionState()
-        RefreshHelpfulAuraSnapshot(false)
+        RefreshHelpfulAuraSnapshot(false, true)
 
         -- Forever can restore long-lived auras after PLAYER_ENTERING_WORLD.
         -- Absorb those late login/reload updates into a second baseline before
@@ -1857,7 +1895,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
                 return
             end
 
-            auraDetectionArmed = RefreshHelpfulAuraSnapshot(false)
+            auraDetectionArmed = RefreshHelpfulAuraSnapshot(false, true)
             if auraDetectionArmed then
                 worldEntryBaselineToken = nil
             end
