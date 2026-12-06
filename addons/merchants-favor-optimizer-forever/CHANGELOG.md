@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.12 — 2026-12-06
+
+- Replaced visible `item:<number>` placeholders with a clear `Loading item name…` state while WoW loads item data.
+- Added an asynchronous item-name cache that refreshes the Crates and Writs recommendations as soon as names become available.
+- Prevented Auction House searches from starting until the real item name has loaded, avoiding invalid searches for raw item IDs.
+- Preserved all existing crate ranking, batching, filling, writ daily safeguards and quartermaster turn-in behaviour.
+
 ## 0.1.11 — 2026-12-01
 
 - Added separate **Crates** and **Writs** tabs to the top of Merchant's Favor Optimizer.
