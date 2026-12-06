@@ -71,6 +71,7 @@ events:SetScript("OnEvent", function(_, event, ...)
     if MFO.Refresh then MFO:Refresh(true) end
     if MFO.UpdateCrateFiller then MFO:UpdateCrateFiller(true) end
   elseif event == "GET_ITEM_INFO_RECEIVED" then
+    if MFO.OnItemInfoReceived then MFO:OnItemInfoReceived(...) end
     if MFO.ResumePendingItemData then MFO:ResumePendingItemData(...) end
     if MFO.Refresh then MFO:Refresh(true) end
   elseif event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" then

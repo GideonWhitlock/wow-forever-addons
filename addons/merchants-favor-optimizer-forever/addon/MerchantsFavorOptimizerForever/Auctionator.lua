@@ -162,7 +162,8 @@ function MFO:SearchItem(itemID, quantity, searchName)
     return false
   end
   local itemName = searchName or self:ItemName(itemID)
-  if string.sub(itemName, 1, 5) == "item:" then
+  if not self:ItemNameReady(itemID) then
+    self:RequestItemName(itemID)
     self:Print("Waiting for item data; try again in a moment.")
     return false
   end
@@ -224,13 +225,14 @@ function MFO:BeginNativePurchase(itemID, quantity, expectedTotal, kind, searchNa
     moneyBefore = GetMoney and GetMoney() or nil,
   }
   if self.UpdatePurchaseButton then self:UpdatePurchaseButton() end
-  local resolvedName = searchName or self:ItemName(itemID)
+  local resolvedName = searchName
+  if not resolvedName or resolvedName == "Loading item name…" then
+    resolvedName = self:CachedItemName(itemID)
+  end
   pendingPurchase.searchName = resolvedName
-  if string.sub(resolvedName, 1, 5) == "item:" then
+  if not resolvedName then
     pendingPurchase.state = "itemdata"
-    if C_Item and C_Item.RequestLoadItemDataByID then
-      C_Item.RequestLoadItemDataByID(itemID)
-    end
+    self:RequestItemName(itemID)
     return true
   end
   if not self:SearchItem(itemID, quantity, resolvedName) then
@@ -250,8 +252,11 @@ function MFO:ResumePendingItemData(itemID, success)
     self:ClearPendingPurchase()
     return
   end
-  local name = purchase.searchName or self:ItemName(itemID)
-  if string.sub(name, 1, 5) == "item:" then return end
+  local name = purchase.searchName or self:CachedItemName(itemID)
+  if not name then
+    self:RequestItemName(itemID)
+    return
+  end
   purchase.state = "itemdata_ready"
   purchase.searchName = name
   if self.UpdatePurchaseButton then self:UpdatePurchaseButton() end

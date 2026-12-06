@@ -460,6 +460,7 @@ function MFO:RefreshDetail()
     return
   end
   local itemName = self:ItemName(result.bundle.itemID)
+  local itemNameReady = self:ItemNameReady(result.bundle.itemID)
   local materialCount = self.db.mode == "materials" and result.bundle.missing or result.bundle.needed
   local signature = self.db.mode .. ":" .. result.crate.id .. ":" .. result.bundle.itemID
   if self.purchaseSignature ~= signature then
@@ -472,7 +473,7 @@ function MFO:RefreshDetail()
   self.perText:SetText("Per Favor: |cffffffff" .. self:Money(math.floor(result.costPerFavor + 0.5)) .. "|r")
   self.ownershipText:SetText(string.format("%d Favor • materials owned %s • coin return %s",
     result.crate.favor, self:OwnershipText(result.bundle.itemID, result.bundle.needed), self:Money(result.coinReward)))
-  self.purchaseButton:Enable()
+  if itemNameReady then self.purchaseButton:Enable() else self.purchaseButton:Disable() end
   self:UpdatePurchaseButton()
 end
 
@@ -492,6 +493,7 @@ function MFO:RefreshWritDetail()
   end
   local writName = self:ItemName(result.writ.id)
   local itemName = self:ItemName(result.writ.requestedItemID)
+  local namesReady = self:ItemNameReady(result.writ.id) and self:ItemNameReady(result.writ.requestedItemID)
   local signature = "writs:" .. result.writ.id
   if self.purchaseSignature ~= signature then
     self.purchaseSignature = signature
@@ -504,7 +506,7 @@ function MFO:RefreshWritDetail()
   self.ownershipText:SetText(string.format("%s • %d reputation • item owned %s • one order per day",
     result.writ.tier, result.writ.reputation,
     self:OwnershipText(result.writ.requestedItemID, result.writ.requestedCount)))
-  self.purchaseButton:Enable()
+  if namesReady then self.purchaseButton:Enable() else self.purchaseButton:Disable() end
   self:UpdatePurchaseButton()
 end
 
@@ -561,7 +563,16 @@ function MFO:UpdatePurchaseButton()
     local count = self.db.mode == "all" and (self.selected.bundle.needed * batchSize) or self.selected.bundle.missing
     self.purchaseButton:SetText("Buy next: " .. name .. " x" .. count)
   end
-  self.purchaseButton:Enable()
+  local purchaseItemID
+  if kind == "writ" then purchaseItemID = self.selected.writ.id
+  elseif kind == "writ_item" then purchaseItemID = self.selected.writ.requestedItemID
+  elseif kind == "crate" then purchaseItemID = self.selected.crate.id
+  else purchaseItemID = self.selected.bundle.itemID end
+  if self:ItemNameReady(purchaseItemID) or kind == "crate" then
+    self.purchaseButton:Enable()
+  else
+    self.purchaseButton:Disable()
+  end
   if self.db.view == "writs" then
     for _, button in ipairs(self.batchButtons or {}) do button:Hide() end
     return

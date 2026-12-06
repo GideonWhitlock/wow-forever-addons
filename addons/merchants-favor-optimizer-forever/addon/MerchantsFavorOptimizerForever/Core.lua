@@ -30,25 +30,73 @@ function MFO:Money(copper)
   return string.format("%dc", c)
 end
 
-function MFO:ItemName(itemID)
-  local name
+MFO.itemNames = MFO.itemNames or {}
+MFO.itemNamePending = MFO.itemNamePending or {}
+
+function MFO:CachedItemName(itemID)
+  if not itemID then return nil end
+  local name = self.itemNames[itemID]
+  if name and name ~= "" then return name end
   if C_Item and C_Item.GetItemNameByID then name = C_Item.GetItemNameByID(itemID) end
+  if not name and C_Item and C_Item.GetItemInfo then name = C_Item.GetItemInfo(itemID) end
   if not name and GetItemInfo then name = GetItemInfo(itemID) end
-  return name or ("item:" .. tostring(itemID))
+  if name and name ~= "" then
+    self.itemNames[itemID] = name
+    self.itemNamePending[itemID] = nil
+    return name
+  end
+  return nil
+end
+
+function MFO:RequestItemName(itemID)
+  if not itemID or self:CachedItemName(itemID) or self.itemNamePending[itemID] then return end
+  self.itemNamePending[itemID] = true
+  if C_Item and C_Item.RequestLoadItemDataByID then
+    C_Item.RequestLoadItemDataByID(itemID)
+  end
+  if Item and Item.CreateFromItemID then
+    local item = Item:CreateFromItemID(itemID)
+    if item and item.ContinueOnItemLoad then
+      item:ContinueOnItemLoad(function()
+        MFO.itemNamePending[itemID] = nil
+        local loadedName = (item.GetItemName and item:GetItemName()) or MFO:CachedItemName(itemID)
+        if loadedName and loadedName ~= "" then MFO.itemNames[itemID] = loadedName end
+        if MFO.Refresh then MFO:Refresh(true) end
+        if MFO.UpdateCrateFiller then MFO:UpdateCrateFiller(true) end
+        if MFO.ResumePendingItemData then MFO:ResumePendingItemData(itemID, loadedName ~= nil) end
+      end)
+    end
+  end
+end
+
+function MFO:ItemName(itemID)
+  local name = self:CachedItemName(itemID)
+  if name then return name end
+  self:RequestItemName(itemID)
+  return "Loading item name…"
+end
+
+function MFO:ItemNameReady(itemID)
+  return self:CachedItemName(itemID) ~= nil
+end
+
+function MFO:OnItemInfoReceived(itemID, success)
+  if not itemID then return end
+  self.itemNamePending[itemID] = nil
+  if success ~= false then self:CachedItemName(itemID) end
 end
 
 function MFO:RequestItemData()
-  if not C_Item or not C_Item.RequestLoadItemDataByID then return end
   local requested = {}
   for _, crate in ipairs(self.CRATES or {}) do
     if not requested[crate.id] then
-      C_Item.RequestLoadItemDataByID(crate.id)
+      self:RequestItemName(crate.id)
       requested[crate.id] = true
     end
     for _, bundle in ipairs(crate.bundles or {}) do
       local itemID = bundle[1]
       if not requested[itemID] then
-        C_Item.RequestLoadItemDataByID(itemID)
+        self:RequestItemName(itemID)
         requested[itemID] = true
       end
     end
@@ -56,7 +104,7 @@ function MFO:RequestItemData()
   for _, writ in ipairs(self.WRITS or {}) do
     for _, itemID in ipairs({writ.id, writ.requestedItemID}) do
       if not requested[itemID] then
-        C_Item.RequestLoadItemDataByID(itemID)
+        self:RequestItemName(itemID)
         requested[itemID] = true
       end
     end
