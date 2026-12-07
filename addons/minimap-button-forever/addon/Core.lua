@@ -1,6 +1,6 @@
 local _, F = ...
 
-F.VERSION = "1.0.26"
+F.VERSION = "1.0.28"
 F.MIN_SIZE = 20
 F.MAX_SIZE = 64
 F.MIN_SPACING = 0
@@ -18,6 +18,7 @@ local DEFAULTS = {
     gridColumns = 4,
     vertical = false,
     expanded = false,
+    autoClose = false,
     showBackground = true,
     enabled = true,
     buttonShape = "square",
@@ -57,6 +58,7 @@ local blockedPatterns = {
     "^GatherMatePin",
     "^HandyNotesPin",
     "^pfMiniMapPin",
+    "^ForeverUIGatherPin%d+$",
 }
 
 function F.IsMapLocationPin(button)
@@ -79,6 +81,30 @@ function F.IsMapLocationPin(button)
     local activeObject = button.activeObject
     if type(button.render) == "function" and type(activeObject) == "table" and
             (type(activeObject.elements) == "table" or activeObject.step) then
+        return true
+    end
+
+    -- RareNet's unnamed minimap rare pins carry the rare data plus three
+    -- renderer textures. RareNetMinimapButton, its genuine launcher, does not.
+    local rareData = button.data
+    if type(rareData) == "table" and rareData.npc and
+            type(rareData.x) == "number" and type(rareData.y) == "number" and
+            button.Disc and button.Ring and button.Icon then
+        return true
+    end
+
+    -- QuestForever's unnamed minimap quest pins retain their quest position
+    -- and kind on `pin`; its ordinary UI buttons have no such marker payload.
+    local questPin = button.pin
+    if type(questPin) == "table" and
+            type(questPin.x) == "number" and type(questPin.y) == "number" and
+            questPin.kind and button.Texture then
+        return true
+    end
+
+    -- These add-ons explicitly tag their gathered-resource minimap pins.
+    -- Their genuine launchers use separate names and do not carry these flags.
+    if button.minimapAlertGatheredPin or button.isForeverUIGatherPin then
         return true
     end
     return false
@@ -166,6 +192,7 @@ function F.LoadSettings()
     F.db.vertical = F.db.layout == "vertical"
     F.db.gridColumns = math.floor(F.Clamp(F.db.gridColumns, 2, 8) + 0.5)
     if type(F.db.expanded) ~= "boolean" then F.db.expanded = DEFAULTS.expanded end
+    if type(F.db.autoClose) ~= "boolean" then F.db.autoClose = DEFAULTS.autoClose end
     if type(F.db.showBackground) ~= "boolean" then F.db.showBackground = DEFAULTS.showBackground end
     if type(F.db.enabled) ~= "boolean" then F.db.enabled = DEFAULTS.enabled end
     if type(F.db.clampToMinimap) ~= "boolean" then
@@ -432,6 +459,14 @@ function F.SetIdleOpacity(value)
     F.SyncOptions()
 end
 
+function F.SetAutoClose(enabled)
+    F.db.autoClose = enabled and true or false
+    F.SyncOptions()
+    F.Print(F.db.autoClose and
+        "Collected icons will close after one is clicked." or
+        "Collected icons will remain open after one is clicked.")
+end
+
 function F.SetMinimapClamp(enabled)
     if InCombatLockdown() then
         F.Print("Minimap-rim positioning can be changed after combat.")
@@ -453,6 +488,7 @@ function F.ResetLayout()
     F.db.size, F.db.spacing = DEFAULTS.size, DEFAULTS.spacing
     F.db.layout, F.db.gridColumns = DEFAULTS.layout, DEFAULTS.gridColumns
     F.db.vertical, F.db.expanded, F.db.showBackground, F.db.enabled = false, false, true, true
+    F.db.autoClose = DEFAULTS.autoClose
     F.db.buttonShape, F.db.idleOpacity = DEFAULTS.buttonShape, DEFAULTS.idleOpacity
     F.db.clampToMinimap, F.db.minimapAngle = DEFAULTS.clampToMinimap, DEFAULTS.minimapAngle
     -- Reset is also the recovery command. Explicitly undo any accidental
@@ -486,6 +522,14 @@ function F.Command(message)
         F.SetButtonShape(value)
     elseif command == "opacity" and tonumber(value) then
         F.SetIdleOpacity(tonumber(value) / 100)
+    elseif command == "autoclose" then
+        if value == "on" then
+            F.SetAutoClose(true)
+        elseif value == "off" then
+            F.SetAutoClose(false)
+        else
+            F.SetAutoClose(not F.db.autoClose)
+        end
     elseif command == "rim" or command == "clamp" then
         if value == "on" then
             F.SetMinimapClamp(true)
@@ -506,8 +550,9 @@ function F.Command(message)
             F.GetLayoutMode() .. "; size " .. F.db.size ..
             "; " .. F.db.buttonShape .. "; idle opacity " ..
             math.floor(F.db.idleOpacity * 100 + 0.5) .. "%; " ..
+            (F.db.autoClose and "auto-close on; " or "auto-close off; ") ..
             (F.db.clampToMinimap and "minimap rim" or "free position") .. ".")
     else
-        F.Print("Commands: /mbf, /mbf exclusions, /mbf horizontal, /mbf vertical, /mbf grid, /mbf columns 4, /mbf size 40, /mbf spacing 4, /mbf shape circle, /mbf opacity 70, /mbf rim on|off, /mbf scan, /mbf reset, /mbf status")
+        F.Print("Commands: /mbf, /mbf exclusions, /mbf horizontal, /mbf vertical, /mbf grid, /mbf columns 4, /mbf size 40, /mbf spacing 4, /mbf shape circle, /mbf opacity 70, /mbf autoclose on|off, /mbf rim on|off, /mbf scan, /mbf reset, /mbf status")
     end
 end

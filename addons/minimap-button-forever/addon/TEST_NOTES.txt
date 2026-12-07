@@ -1,5 +1,29 @@
 MINIMAP BUTTON FOREVER - LIVE TEST CHECKLIST
 
+VERSION 1.0.28 OPTIONAL AUTO-CLOSE CHECK
+
+1. Open settings and tick "Close the bar after clicking a collected icon".
+2. Expand the bar and left-click a representative collected icon.
+3. Confirm its normal action occurs and the collected-icon bar closes.
+4. Reopen the bar, untick the option, and click the same icon again.
+5. Confirm its normal action still occurs and the bar remains open.
+6. Run `/reload` with the option enabled and confirm it remains enabled.
+7. Run `/mbf reset` and confirm the option returns to disabled.
+
+VERSION 1.0.27 MARKER-COMPATIBILITY CHECK
+
+1. Enable RareNet, QuestForever, Minimap Alert (Forever) improved and ForeverUI
+   Gather, with minimap markers and their available launcher buttons enabled.
+2. Use each add-on until at least one of its minimap markers is visible.
+3. Run `/mbf scan`, then expand the Minimap Button: Forever bar.
+
+Expected:
+- Rare, quest and gathered-resource location markers remain on the minimap.
+- `RareNetMinimapButton`, Minimap Alert's launcher and
+  `ForeverUIGatherMinimapButton` remain eligible for collection.
+- QuestForever 1.0.7 has no minimap launcher; its ordinary window controls are
+  not mistaken for minimap markers or collected from their non-minimap parent.
+
 VERSION 1.0.24 CONTROLLER-RECOVERY CHECK
 
 1. Collapse the collected icons so only the gold controller remains.

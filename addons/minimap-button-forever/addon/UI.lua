@@ -109,6 +109,16 @@ local function watchCollectedButton(button)
             requestLayout()
         end
     end)
+    button:HookScript("OnClick", function(self)
+        if not F.db or not F.db.autoClose or not F.db.expanded then return end
+        if not F.collectedByButton or not F.collectedByButton[self] then return end
+        F.db.expanded = false
+        if InCombatLockdown() then
+            F.ApplyExpandedVisibility()
+        else
+            F.Layout()
+        end
+    end)
 end
 
 local function vectorAngleDegrees(y, x)
@@ -735,6 +745,7 @@ function F.SyncOptions()
     if not F.options then return end
     F.syncingOptions = true
     F.options.enabled:SetChecked(F.db.enabled)
+    F.options.autoClose:SetChecked(F.db.autoClose)
     local layout = F.GetLayoutMode()
     F.options.layoutHorizontal:SetChecked(layout == "horizontal")
     F.options.layoutVertical:SetChecked(layout == "vertical")
@@ -760,7 +771,7 @@ function F.ToggleOptions()
     if not F.options then
         local panel = CreateFrame("Frame", "MinimapButtonForeverOptions", UIParent, "BackdropTemplate")
         F.options = panel
-        panel:SetSize(400, 650)
+        panel:SetSize(400, 700)
         panel:SetPoint("CENTER", UIParent, "CENTER", 250, 0)
         panel:SetFrameStrata("DIALOG")
         panel:SetClampedToScreen(true)
@@ -809,11 +820,14 @@ function F.ToggleOptions()
         panel.rim = checkbox(-212, "Clamp the controller to the minimap rim", function(checked)
             F.SetMinimapClamp(checked)
         end)
+        panel.autoClose = checkbox(-244, "Close the bar after clicking a collected icon", function(checked)
+            F.SetAutoClose(checked)
+        end)
         local shapeLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        shapeLabel:SetPoint("TOPLEFT", 30, -254); shapeLabel:SetText("Button shape")
+        shapeLabel:SetPoint("TOPLEFT", 30, -286); shapeLabel:SetText("Button shape")
         local function shapeRadio(x, label, value)
             local radio = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
-            radio:SetPoint("TOPLEFT", x, -270)
+            radio:SetPoint("TOPLEFT", x, -302)
             local radioLabel = radio.Text or radio.text
             if radioLabel then radioLabel:SetText(label) end
             radio:SetScript("OnClick", function() F.SetButtonShape(value) end)
@@ -821,13 +835,13 @@ function F.ToggleOptions()
         end
         panel.shapeSquare = shapeRadio(28, "Square", "square")
         panel.shapeCircle = shapeRadio(138, "Circle", "circle")
-        panel.size = createSlider(panel, "MinimapButtonForeverSizeSlider", -332,
+        panel.size = createSlider(panel, "MinimapButtonForeverSizeSlider", -364,
             F.MIN_SIZE, F.MAX_SIZE, 1, F.SetSize)
-        panel.spacing = createSlider(panel, "MinimapButtonForeverSpacingSlider", -397,
+        panel.spacing = createSlider(panel, "MinimapButtonForeverSpacingSlider", -429,
             F.MIN_SPACING, F.MAX_SPACING, 1, F.SetSpacing)
-        panel.gridColumns = createSlider(panel, "MinimapButtonForeverGridColumnsSlider", -462,
+        panel.gridColumns = createSlider(panel, "MinimapButtonForeverGridColumnsSlider", -494,
             2, 8, 1, F.SetGridColumns)
-        panel.opacity = createSlider(panel, "MinimapButtonForeverOpacitySlider", -527,
+        panel.opacity = createSlider(panel, "MinimapButtonForeverOpacitySlider", -559,
             20, 100, 1, function(value) F.SetIdleOpacity(value / 100) end)
 
         local exclusions = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")

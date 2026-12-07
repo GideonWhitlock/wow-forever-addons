@@ -1,3 +1,14 @@
+1.0.28 - 2026-12-07
+- Adds an optional saved setting that closes the collected-icon bar after a
+  collected icon is clicked.
+- Leaves auto-close disabled by default so existing multi-icon workflows remain
+  unchanged until the option is enabled.
+
+1.0.27 - 2026-11-30
+- Excludes RareNet rare markers, QuestForever quest markers, Minimap Alert
+  gathered-node markers and ForeverUI Gather resource markers from collection.
+- Keeps each add-on's genuine minimap launcher eligible for the button bar.
+
 1.0.26 - 2026-11-23
 - Adds a saved grid layout with a configurable two-to-eight-column width.
 - Adds /mbf grid and /mbf columns <number> commands.
