@@ -2,24 +2,22 @@
 
 **Repository identifier:** `minimap-button-forever`  
 **Issue label:** `addon:minimap-button-forever`  
-**Current release:** 1.0.26
+**Current public release:** 1.0.27  
+**Prepared local release:** 1.0.28  
 **Game flavour:** WoW: Forever 1.60.1, interface 16001
 
 Minimap Button: Forever gathers eligible add-on minimap buttons into one movable,
 collapsible bar. The gold controller stays visible while the collected buttons can
-be shown or hidden. The bar can run horizontally, vertically or as a configurable grid and expands inward
+be shown or hidden. The bar can run horizontally or vertically and expands inward
 from the nearest screen edge.
 
 It is deliberately limited to buttons created by installed add-ons. Blizzard
 controls, protected buttons, quest markers, resource nodes and other map-location
 pins remain untouched.
 
-Version 1.0.26 adds a saved grid layout with two to eight columns while preserving
-existing horizontal and vertical settings. It also keeps the gold controller attached to its visible parent during
-every layout and extends `/mbf reset` recovery to changed parents. It retains the 1.0.23 fix that stops controller
-movement cleanly when Alt or the left mouse button is released, even when opening
-the world map or entering combat interrupts the normal drag-stop callback. Frames
-that expose protected or secret geometry remain rejected before collection.
+The prepared 1.0.28 update adds an optional saved auto-close setting. When it is
+enabled, clicking a collected icon performs its normal action and then closes the
+bar. It is off by default so existing multi-icon workflows remain unchanged.
 
 ## Installation
 
@@ -40,26 +38,29 @@ The add-on is packaged specifically for **WoW: Forever 1.60.1** and interface
 | --- | --- |
 | Left-click the gold controller | Show or hide collected buttons, including during combat |
 | Right-click the gold controller | Open or close settings outside combat |
-| Alt-drag the gold controller | Move the controller outside combat |
+| Alt-drag the gold controller | Move freely, or change its angle around the minimap when rim mode is enabled |
 | `/mbf` | Open or close settings |
 | `/mbf horizontal` | Use a horizontal bar |
 | `/mbf vertical` | Use a vertical bar |
-| `/mbf grid` | Use a compact grid |
-| `/mbf columns 4` | Set the grid width from two to eight columns |
 | `/mbf size 40` | Set icon size from 20 to 64 |
 | `/mbf spacing 4` | Set spacing from 0 to 16 |
 | `/mbf shape circle` | Use the circular controller; `square` restores the original |
 | `/mbf opacity 70` | Set controller idle opacity from 20% to 100% |
+| `/mbf autoclose on` | Close the bar after clicking a collected icon; `off` keeps it open |
+| `/mbf rim on` | Clamp the controller to the minimap rim; `off` restores its saved free position |
 | `/mbf scan` | Scan for newly loaded buttons |
 | `/mbf exclusions` | Choose named add-on buttons that must stay on the minimap |
 | `/mbf reset` | Restore the default layout and settings |
 | `/mbf status` | Print the current version and layout |
 
 The settings window can enable or release collected buttons, keep selected named
-add-on buttons on the minimap, select horizontal, vertical or grid layout, show or hide
+add-on buttons on the minimap, select horizontal or vertical layout, show or hide
 the bar background, choose a square or circular
 controller, change controller idle opacity, change icon size and spacing, rescan,
-and reset the layout. Hovering always restores the controller to full opacity.
+optionally close the bar after a collected icon is clicked, optionally clamp the
+controller to the minimap rim, and reset the layout. Hovering
+always restores the controller to full opacity. Rim mode saves its own angle, so
+turning it off restores the previous free position.
 Position and preferences are saved per character.
 
 The exclusion list restores a chosen button to its original minimap position and

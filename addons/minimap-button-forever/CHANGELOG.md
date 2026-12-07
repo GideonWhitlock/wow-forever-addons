@@ -1,50 +1,41 @@
 # Changelog — Minimap Button: Forever
 
-This changelog records released add-on versions. Changes that were later replaced
-or reverted remain listed under the version in which they shipped.
+## 1.0.28 — 2026-12-07
 
-## 1.0.26 — 2026-11-23
+- Added an optional saved setting that closes the collected-icon bar after a
+  collected icon is clicked.
+- Kept auto-close disabled by default so existing multi-icon workflows do not
+  change unless the player enables it.
+- Added `/mbf autoclose on|off`.
 
-- Adds a saved grid layout alongside the existing horizontal and vertical bars.
-- Adds a configurable two-to-eight-column grid control in settings and
-  `/mbf grid` plus `/mbf columns <number>` commands.
-- Migrates existing horizontal and vertical layouts without moving or resetting
-  the controller.
+## 1.0.27 — Prepared 2026-11-30
 
-## 1.0.25 — 2026-11-21
-
-- Keeps the gold controller attached to its own visible parent and restores its
-  frame level, mouse input, style and opacity during every out-of-combat layout.
-- Extends `/mbf reset` recovery to repair a changed parent as well as hidden or
-  transparent controller frames.
-
-## 1.0.24 — 2026-11-20
-
-- Makes `/mbf reset` a complete controller recovery action.
-- Explicitly restores the gold controller's parent bar visibility, alpha and mouse input before applying the default position and layout.
-
-## 1.0.23 — 2026-11-11
-
-- Stops cursor-follow movement as soon as Alt or the left mouse button is
-  released, even if the world map, combat or another UI transition interrupts
-  the normal drag-stop callback.
+- Excluded verified RareNet, QuestForever, Minimap Alert and ForeverUI Gather
+  location markers while preserving their genuine minimap launchers.
+- Kept the exclusions narrow: exact marker names, explicit marker flags and
+  add-on-specific marker payloads only.
 
 ## 1.0.22 — 2026-11-09
 
-- Rejects protected, forbidden and secret-geometry frames before collection.
-- Guards third-party button dimensions with the Forever secret-value access API
-  and reuses the approved dimensions during capture, scaling and restoration.
+- Rejected protected, forbidden and secret-geometry frames before collection.
+- Guarded third-party button dimensions before comparison and reused the
+  approved values during capture, scaling and restoration.
 
 ## 1.0.21 — 2026-11-05
 
-- Excludes GatherLite's numbered herb, mining and other resource-node map pins
-  while retaining its genuine minimap launcher.
+- Excluded GatherLite's numbered herb, mining and other resource-node pins from
+  the collected bar while retaining the genuine GatherLite launcher.
 
-## 1.0.20 — 2026-10-20
+## 1.0.20
 
 - Added an optional saved minimap-rim mode for the gold controller.
-- Alt-drag now changes the controller's angle around the minimap while rim mode
-  is enabled; disabling it restores the saved free position.
+- Alt-drag now changes the controller's angle around the minimap in rim mode.
+- Turning rim mode off restores the character's previous free position.
+- Existing characters remain in free-position mode unless they enable the new option.
+- Added a settings checkbox and `/mbf rim on|off` commands.
+
+This changelog records released add-on versions. Changes that were later replaced
+or reverted remain listed under the version in which they shipped.
 
 ## 1.0.19 — 2026-10-14
 
