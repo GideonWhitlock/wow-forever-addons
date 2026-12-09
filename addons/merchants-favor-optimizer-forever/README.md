@@ -15,7 +15,7 @@ An Auction House companion for World of Warcraft: Forever that ranks Waylaid Cra
 - Subtracts the crate turn-in coin reward and ranks the choices by net replacement cost per Favor.
 - Offers three views: crate plus materials, missing materials for an owned crate, or crate only when its materials are already owned.
 - Counts items in bags and the bank, and warns when banked materials must be withdrawn.
-- Sits to the right of Waylaid Crates when its panel is open, otherwise to the right of the Auction House.
+- Starts to the right of Waylaid Crates when its panel is open, otherwise to the right of the Auction House. Drag it anywhere and its position is remembered.
 - Uses Auctionator's database and scan settings without changing them or starting a duplicate scan.
 - Gives a clear, timed confirmation when Recalculate keeps the same best option or selects a new one.
 - Uses Auctionator for prices, then presents one sequential guidance button that opens the exact item and quantity in WoW's native Buy page.
@@ -43,6 +43,7 @@ Artisan crates are displayed as unsupported data in the first build and are excl
 - `/mfo writs`
 - `/mfo cancel`
 - `/mfo bought` — advances an already-won pending writ or requested item if Forever's success event was missed
+- `/mfo reset` — restores the automatic position beside the active Auction House panel
 - `/mfo fill`
 - `/merchantsfavor`
 

@@ -42,6 +42,9 @@ events:SetScript("OnEvent", function(_, event, ...)
         else
           MFO:Print("There is no unfinished Auction House step.")
         end
+      elseif message == "reset" or message == "resetposition" then
+        MFO:ResetFramePosition()
+        MFO:Print("Window position reset beside the active Auction House panel.")
       elseif message == "bought" then
         if MFO.ConfirmPendingWritPurchase and MFO:ConfirmPendingWritPurchase() then
           MFO:Print("Pending writ step marked as purchased; advancing the sequence.")
@@ -106,6 +109,9 @@ events:SetScript("OnUpdate", function(_, elapsed)
   anchorTicker = anchorTicker + elapsed
   if anchorTicker > 0.5 then
     anchorTicker = 0
-    if MFO.frame and MFO.frame:IsShown() then MFO:AnchorFrame() end
+    if MFO.frame and MFO.frame:IsShown() and not MFO.draggingFrame
+        and not (MFO.db and MFO.db.frameManual) then
+      MFO:AnchorFrame()
+    end
   end
 end)

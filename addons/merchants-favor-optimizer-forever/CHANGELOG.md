@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.13 — 2026-12-09
+
+- Fixed the optimiser snapping back beside the Auction House every half-second while the player tried to drag it.
+- The main window can now be moved freely and remembers its position across sessions.
+- Added `/mfo reset` to restore automatic positioning beside Waylaid Crates or the Auction House.
+- Clamped the optimiser to the screen so it cannot be dragged completely out of reach.
+
 ## 0.1.12 — 2026-12-06
 
 - Replaced visible `item:<number>` placeholders with a clear `Loading item name…` state while WoW loads item data.

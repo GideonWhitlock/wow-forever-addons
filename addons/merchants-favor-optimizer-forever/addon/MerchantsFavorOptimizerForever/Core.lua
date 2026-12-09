@@ -3,7 +3,10 @@ local addonName, MFO = ...
 MFO.name = addonName
 MFO.label = "Merchant's Favor Optimizer: Forever"
 MFO.callerID = addonName
-MFO.defaults = { view = "crates", mode = "all", staleMinutes = 60, materialChangePercent = 10, maxBatch = 20, writPurchases = {} }
+MFO.defaults = {
+  view = "crates", mode = "all", staleMinutes = 60, materialChangePercent = 10,
+  maxBatch = 20, writPurchases = {}, frameManual = false,
+}
 
 function MFO:CopyDefaults()
   MerchantsFavorOptimizerForeverDB = MerchantsFavorOptimizerForeverDB or {}

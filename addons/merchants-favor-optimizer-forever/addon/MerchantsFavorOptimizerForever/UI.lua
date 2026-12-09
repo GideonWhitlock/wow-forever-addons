@@ -85,10 +85,18 @@ function MFO:CreateUI()
   frame:SetFrameLevel(100)
   frame:SetPoint("CENTER")
   frame:SetMovable(true)
+  frame:SetClampedToScreen(true)
   frame:EnableMouse(true)
   frame:RegisterForDrag("LeftButton")
-  frame:SetScript("OnDragStart", frame.StartMoving)
-  frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+  frame:SetScript("OnDragStart", function(self)
+    MFO.draggingFrame = true
+    self:StartMoving()
+  end)
+  frame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    MFO.draggingFrame = false
+    MFO:SaveFramePosition()
+  end)
   frame:Hide()
   self.frame = frame
 
@@ -314,6 +322,11 @@ end
 function MFO:AnchorFrame()
   if not self.frame then return end
   self.frame:ClearAllPoints()
+  if self.db and self.db.frameManual
+      and type(self.db.frameX) == "number" and type(self.db.frameY) == "number" then
+    self.frame:SetPoint("CENTER", UIParent, "CENTER", self.db.frameX, self.db.frameY)
+    return
+  end
   local waylaid = _G.WaylaidCratesPanel
   if waylaid and waylaid:IsShown() then
     self.frame:SetPoint("TOPLEFT", waylaid, "TOPRIGHT", 12, 0)
@@ -324,6 +337,24 @@ function MFO:AnchorFrame()
   else
     self.frame:SetPoint("CENTER")
   end
+end
+
+function MFO:SaveFramePosition()
+  if not self.frame or not self.db then return end
+  local frameX, frameY = self.frame:GetCenter()
+  local parentX, parentY = UIParent:GetCenter()
+  if not frameX or not frameY or not parentX or not parentY then return end
+  self.db.frameX = frameX - parentX
+  self.db.frameY = frameY - parentY
+  self.db.frameManual = true
+end
+
+function MFO:ResetFramePosition()
+  if not self.db then return end
+  self.db.frameManual = false
+  self.db.frameX = nil
+  self.db.frameY = nil
+  self:AnchorFrame()
 end
 
 function MFO:Refresh(silent)
