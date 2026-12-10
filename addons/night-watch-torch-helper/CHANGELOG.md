@@ -2,6 +2,17 @@
 
 All released versions of Night Watch Torch Helper: Forever are listed here. The in-game add-on name is **Night Watch Torch**.
 
+## [1.0.6] — 2026-12-10
+
+### Fixed
+
+- Suppressed the torch reminder in cities and inns, where WoW does not allow the Night Watchman's Torch to activate.
+- Added a final item-usability check so other location restrictions do not offer a button that cannot work.
+
+### Preserved
+
+- Kept the click requirement and all existing darkness, weather, movement, combat, travel, cooldown and active-buff safeguards.
+
 ## [1.0.5] — 2026-11-26
 
 ### Fixed

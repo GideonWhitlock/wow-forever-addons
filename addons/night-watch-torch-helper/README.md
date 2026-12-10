@@ -8,7 +8,7 @@ The reminder appears only when:
 - The torch buff is not already active.
 - The character is alive, out of combat and stationary for at least 0.75 seconds.
 - The character is not on a flight path, flying, in a vehicle, falling or swimming. A stationary ground mount is allowed.
-- The merchant window is closed. Casting and channeling no longer suppress the prompt.
+- The merchant window is closed, the character is not resting in a city or inn, and WoW reports the item as usable in the current location. Casting and channeling no longer suppress the prompt.
 - The character is in Duskwood or Deadwind Pass, WoW reports night-time or active non-clear weather, or the temporary manual dim-area option is enabled.
 
 A real click or keypress is always required. WoW does not allow the add-on to use the item automatically.
@@ -17,7 +17,7 @@ A real click or keypress is always required. WoW does not allow the add-on to us
 
 | Item | Value |
 | --- | --- |
-| Current release | 1.0.5 |
+| Current release | 1.0.6 |
 | Game flavour | WoW: Forever |
 | Game version | 1.60.1 |
 | Interface | 16001 |

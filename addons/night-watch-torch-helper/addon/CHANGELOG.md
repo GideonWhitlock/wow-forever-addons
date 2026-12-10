@@ -1,3 +1,9 @@
+# 1.0.6 — 10 December 2026
+
+- The reminder now stays hidden in cities and inns, where the torch cannot be activated.
+- A final item-usability check also suppresses the button in any other location where WoW rejects the torch.
+- The click requirement and all existing safety checks remain unchanged.
+
 # 1.0.5 — 26 November 2026
 
 - Restored the torch prompt while stationary on a ground mount and while

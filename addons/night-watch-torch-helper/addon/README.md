@@ -2,7 +2,7 @@
 
 For WoW Forever 1.60.1 (Interface 16001).
 
-A small, movable torch button appears when you can use Night Watchman's Torch.
+A small, movable torch button appears when you can use Night Watchman's Torch. It stays hidden in cities, inns and any other location where WoW reports the item as unusable.
 Click it once, or use its optional keybinding, to apply the buff. WoW requires a
 real click or keypress for item use; this add-on cannot apply it automatically.
 

@@ -189,6 +189,10 @@ local function evaluate(forceBags)
 
     local reason = N.EnvironmentReason()
     if not reason then return false, "No reported darkness or bad weather" end
+    -- WoW treats cities and inns as resting areas. The torch cannot be
+    -- activated there, even when night-time or weather would otherwise make
+    -- the reminder eligible.
+    if IsResting and IsResting() then return false, "In a city or inn" end
     local item = C_Container.GetContainerItemInfo(bag, slot)
     if not item or item.itemID ~= N.ITEM_ID then N.bagsDirty = true; return false, "Bag contents updating" end
     if item.isLocked then return false, "Torch is locked" end
@@ -199,6 +203,14 @@ local function evaluate(forceBags)
         return false, "Torch is not ready"
     end
     if duration > 0 and start + duration > now then return false, "Torch is on cooldown" end
+    local isUsableItem = C_Item and C_Item.IsUsableItem or IsUsableItem
+    if isUsableItem then
+        local usable = isUsableItem(N.ITEM_ID)
+        if not readable(usable) or type(usable) ~= "boolean" then
+            return false, "Torch usability unavailable"
+        end
+        if not usable then return false, "Torch cannot be used here" end
+    end
     return true, reason
 end
 
