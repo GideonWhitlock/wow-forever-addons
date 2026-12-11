@@ -114,25 +114,21 @@ function MFO:RequestItemData()
   end
 end
 
-function MFO:DailyWritKey()
-  local now = GetServerTime and GetServerTime() or time()
-  local remaining = C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset
-    and C_DateAndTime.GetSecondsUntilDailyReset() or nil
-  if remaining and remaining >= 0 then
-    return tostring(math.floor((now + remaining + 60) / 86400))
-  end
-  return date and date("%Y-%m-%d") or tostring(math.floor(now / 86400))
-end
-
 function MFO:GetWritPurchaseLog()
-  local key = self:DailyWritKey()
   local logs = self.db.writPurchases or {}
-  self.db.writPurchases = logs
-  for oldKey in pairs(logs) do
-    if oldKey ~= key then logs[oldKey] = nil end
+  local history = {}
+  for key, value in pairs(logs) do
+    if type(value) == "table" then
+      -- Migrate the pre-0.1.14 daily-reset buckets into permanent history.
+      for questID, purchased in pairs(value) do
+        if purchased then history[tonumber(questID) or questID] = true end
+      end
+    elseif value then
+      history[tonumber(key) or key] = true
+    end
   end
-  logs[key] = logs[key] or {}
-  return logs[key]
+  self.db.writPurchases = history
+  return history
 end
 
 function MFO:IsWritQuestCompleted(questID)
@@ -148,13 +144,13 @@ function MFO:IsWritQuestActive(questID)
 end
 
 function MFO:WritBlockedReason(writ)
-  if self:IsWritQuestCompleted(writ.questID) then return "completed today" end
+  if self:IsWritQuestCompleted(writ.questID) then return "already completed" end
   if self:IsWritQuestActive(writ.questID) then return "quest already active" end
   local writBags, writTotal = self:GetOwned(writ.id)
   if writTotal > 0 then
     return writBags > 0 and "writ already owned" or "writ already in bank"
   end
-  if self:GetWritPurchaseLog()[writ.questID] then return "already purchased today" end
+  if self:GetWritPurchaseLog()[writ.questID] then return "already purchased" end
   return nil
 end
 

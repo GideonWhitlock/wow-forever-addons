@@ -375,7 +375,7 @@ function MFO:Refresh(silent)
   if self.openFillerButton then self.openFillerButton:SetShown(not writView) end
   if self.instructionText then
     self.instructionText:SetText(writView
-      and "One copy per writ. Switching tabs cancels an unfinished search; /mfo cancel does the same."
+      and "Each writ is a one-time quest. Switching tabs cancels an unfinished search; /mfo cancel does the same."
       or "Open the exact item here, then press WoW's own Buy button. Success advances the bundle.")
   end
   local keepSelection = self:IsPurchasePending() or (self.purchaseCycle or 1) > 1
@@ -388,7 +388,7 @@ function MFO:Refresh(silent)
   self:RefreshDetail()
   if not silent and #results == 0 then
     self:Print(writView
-      and "No eligible writ recommendation. Every priced writ may be completed, active, owned, purchased today, or missing Auctionator prices."
+      and "No eligible writ recommendation. Every priced writ may be completed, active, owned, already purchased, or missing Auctionator prices."
       or "No eligible recommendations. Run an Auctionator Full Scan or change mode.")
   end
 end
@@ -514,7 +514,7 @@ function MFO:RefreshWritDetail()
   for _, button in ipairs(self.batchButtons or {}) do button:Hide() end
   if not result then
     self.crateText:SetText("No eligible priced writ available")
-    self.materialText:SetText("Completed, active, owned and purchased-today writs are excluded.")
+    self.materialText:SetText("Completed, active, owned and already-purchased writs are excluded.")
     self.totalText:SetText("")
     self.perText:SetText("")
     self.ownershipText:SetText("Run an Auctionator Full Scan if eligible writs are missing prices.")
@@ -534,7 +534,7 @@ function MFO:RefreshWritDetail()
   self.materialText:SetText("|cffffd100Requested item:|r " .. itemName .. " x" .. result.writ.requestedCount)
   self.totalText:SetText("Total: |cffffffff" .. self:Money(result.totalCost) .. "|r")
   self.perText:SetText("Per reputation: |cffffffff" .. self:Money(math.floor(result.costPerReputation + 0.5)) .. "|r")
-  self.ownershipText:SetText(string.format("%s • %d reputation • item owned %s • one order per day",
+  self.ownershipText:SetText(string.format("%s • %d reputation • item owned %s • one-time quest",
     result.writ.tier, result.writ.reputation,
     self:OwnershipText(result.writ.requestedItemID, result.writ.requestedCount)))
   if namesReady then self.purchaseButton:Enable() else self.purchaseButton:Disable() end

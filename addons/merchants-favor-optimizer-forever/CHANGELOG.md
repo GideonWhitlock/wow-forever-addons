@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.14 — 2026-12-11
+
+- Updated all 150 Craftsman's Writs for Blizzard's December 10 hotfix: writ quests are now one-time completions rather than daily quests.
+- Updated reputation rewards to 175 for Journeyman, 225 for Expert and 300 for Artisan writs.
+- Converted the optimiser's daily purchase marker into permanent per-character purchase history so an already-bought one-time writ is never recommended again.
+- Migrates existing daily purchase buckets into permanent history without discarding earlier optimiser purchases.
+- Updated the Writs tab wording and eligibility messages to describe one-time quests accurately.
+
 ## 0.1.13 — 2026-12-09
 
 - Fixed the optimiser snapping back beside the Auction House every half-second while the player tried to drag it.

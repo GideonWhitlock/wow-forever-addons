@@ -6,8 +6,8 @@ An Auction House companion for World of Warcraft: Forever that ranks Waylaid Cra
 
 - Provides separate **Crates** and **Writs** tabs at the top of one optimiser.
 - Compares all 150 Craftsman's Writs using the combined Auctionator price of the writ plus its requested item, then ranks them by cost per reputation.
-- Understands Journeyman, Expert and Artisan writ rewards of 75, 125 and 200 reputation.
-- Excludes a writ when its daily quest is completed, already active, already owned, in the bank, or already purchased through the optimiser that day.
+- Understands Journeyman, Expert and Artisan writ rewards of 175, 225 and 300 reputation.
+- Excludes a writ when its one-time quest is completed, already active, already owned, in the bank, or was already purchased through the optimiser.
 - Guides one writ purchase at a time, then opens its requested item only when that item is still missing.
 
 - Compares every verified Apprentice, Journeyman and Expert crate.
@@ -49,7 +49,7 @@ Artisan crates are displayed as unsupported data in the first build and are excl
 
 ## Safety
 
-The add-on never performs a purchase. Its single guidance button opens the displayed item and quantity in WoW's normal Buy page, where you review the live listing and press WoW's own Buy button. A genuine purchase-success event advances the sequence to the matching crate materials or writ-requested item. Writs are always requested one at a time because each specific writ is a separate daily quest. The chosen recommendation remains locked until that sequence is complete. The add-on does not alter Auctionator settings or start duplicate scans. Quartermaster automation is always enabled, is ID-scoped to the eight verified `A Sealed Crate` quests, and cannot accept or complete unrelated quests.
+The add-on never performs a purchase. Its single guidance button opens the displayed item and quantity in WoW's normal Buy page, where you review the live listing and press WoW's own Buy button. A genuine purchase-success event advances the sequence to the matching crate materials or writ-requested item. Writs are always requested one at a time because each specific writ is a separate one-time quest. Completed, active, owned and previously purchased writs are excluded. The chosen recommendation remains locked until that sequence is complete. The add-on does not alter Auctionator settings or start duplicate scans. Quartermaster automation is always enabled, is ID-scoped to the eight verified `A Sealed Crate` quests, and cannot accept or complete unrelated quests.
 
 ## Author
 

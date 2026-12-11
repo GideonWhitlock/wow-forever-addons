@@ -2,7 +2,7 @@ local _, MFO = ...
 
 -- Craftsman's Writ item IDs are sequential from 264011 through 264160.
 -- Each writ asks for one item. The first quest is 94004; the remaining quest
--- IDs are sequential from 94212 through 94360. Reputation is 75/125/200 for
+-- IDs are sequential from 94212 through 94360. Reputation is 175/225/300 for
 -- Journeyman/Expert/Artisan respectively.
 local requestedItems = {
   3391,3383,3385,6048,5634,3390,3388,8951,5996,5540,11128,5541,15869,3491,2865,
@@ -22,11 +22,11 @@ MFO.WRITS = {}
 for index, requestedItemID in ipairs(requestedItems) do
   local tier, reputation
   if index <= 45 then
-    tier, reputation = "Journeyman", 75
+    tier, reputation = "Journeyman", 175
   elseif index <= 105 then
-    tier, reputation = "Expert", 125
+    tier, reputation = "Expert", 225
   else
-    tier, reputation = "Artisan", 200
+    tier, reputation = "Artisan", 300
   end
   table.insert(MFO.WRITS, {
     id = 264010 + index,
