@@ -1,5 +1,16 @@
 MINIMAP BUTTON FOREVER - LIVE TEST CHECKLIST
 
+VERSION 1.0.29 SATURATION-PRESERVATION CHECK
+=============================================
+
+1. Install 1.0.29 with ForeverUI Gatherer 1.0.10 enabled.
+2. Open the Minimap Button bar and leave it visible for longer than Gatherer's
+   one-second status refresh.
+3. Confirm Gatherer's icon remains in the colour or grayscale state selected by
+   Gatherer and does not flicker between the two.
+4. Run /reload and repeat the check after opening and closing the bar.
+5. Confirm ordinary collected icons remain fully visible and clickable.
+
 VERSION 1.0.28 OPTIONAL AUTO-CLOSE CHECK
 
 1. Open settings and tick "Close the bar after clicking a collected icon".

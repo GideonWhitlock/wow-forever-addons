@@ -1,6 +1,6 @@
 local _, F = ...
 
-F.VERSION = "1.0.28"
+F.VERSION = "1.0.29"
 F.MIN_SIZE = 20
 F.MAX_SIZE = 64
 F.MIN_SPACING = 0
@@ -420,7 +420,6 @@ function F.BrightenButton(info)
     if info.icon then
         if info.icon.SetAlpha then info.icon:SetAlpha(1) end
         if info.icon.SetVertexColor then info.icon:SetVertexColor(1, 1, 1, 1) end
-        if info.icon.SetDesaturated then info.icon:SetDesaturated(false) end
     end
 end
 

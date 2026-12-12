@@ -1,5 +1,11 @@
 # Changelog — Minimap Button: Forever
 
+## 1.0.29 — 2026-12-12
+
+- Preserves owner-controlled icon saturation while collected.
+- Fixes ForeverUI Gatherer's launcher flickering between colour and grayscale.
+- Avoids overriding status indicators used by other collected add-ons.
+
 ## 1.0.28 — 2026-12-07
 
 - Added an optional saved setting that closes the collected-icon bar after a

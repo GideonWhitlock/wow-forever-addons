@@ -1,3 +1,9 @@
+1.0.29 - 2026-12-12
+- Preserve each collected icon's owner-controlled saturation state instead of
+  forcing it back to full colour during scans and layout refreshes.
+- Fixes the confirmed ForeverUI Gatherer icon flicker and avoids overriding
+  grayscale status indicators used by other add-ons.
+
 1.0.28 - 2026-12-07
 - Adds an optional saved setting that closes the collected-icon bar after a
   collected icon is clicked.
