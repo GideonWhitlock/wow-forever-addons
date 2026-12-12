@@ -1,5 +1,14 @@
 # Changelog — Minimap Button: Forever
 
+## 1.0.30 — 2026-12-12
+
+- Added optional saved manual ordering for collected icons.
+- Added an arrangement window with safe Up and Down controls.
+- Kept automatic alphabetical ordering as the default.
+- Custom order survives scans and reloads; new icons append without disturbing
+  the saved sequence, and temporarily unavailable icons keep their positions.
+- Added `/mbf order on|off|reset` and `/mbf ordering`.
+
 ## 1.0.29 — 2026-12-12
 
 - Preserves owner-controlled icon saturation while collected.

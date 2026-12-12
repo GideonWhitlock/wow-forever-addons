@@ -1,3 +1,11 @@
+1.0.30 - 2026-12-12
+- Adds optional per-character manual ordering for collected add-on icons.
+- Adds an Arrange icon order window with safe Up and Down controls; automatic
+  alphabetical ordering remains the default.
+- Preserves a custom order across scans and reloads, appends newly discovered
+  icons, and retains positions for temporarily unavailable buttons.
+- Adds `/mbf order on|off|reset` and `/mbf ordering` commands.
+
 1.0.29 - 2026-12-12
 - Preserve each collected icon's owner-controlled saturation state instead of
   forcing it back to full colour during scans and layout refreshes.

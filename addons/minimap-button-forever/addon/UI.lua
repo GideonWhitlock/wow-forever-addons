@@ -324,6 +324,99 @@ function F.ToggleExclusions()
     end
 end
 
+function F.RefreshOrderWindow()
+    local panel = F.orderWindow
+    if not panel then return end
+    F.SortCollectedButtons()
+    local names = {}
+    for _, info in ipairs(F.collected or {}) do
+        local name = F.GetButtonIdentifier(info.button)
+        if name then names[#names + 1] = name end
+    end
+    panel.empty:SetShown(#names == 0)
+    panel.mode:SetText(F.db.manualOrdering and
+        "Manual ordering is on. Newly discovered icons are added at the end." or
+        "Manual ordering is off. Enable it in settings to use this saved order.")
+    for _, row in ipairs(panel.rows) do row:Hide() end
+    for index, name in ipairs(names) do
+        local row = panel.rows[index]
+        if not row then
+            row = CreateFrame("Frame", nil, panel.content)
+            row:SetSize(390, 30)
+            row:SetPoint("TOPLEFT", 2, -((index - 1) * 32))
+            row.number = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            row.number:SetPoint("LEFT", 2, 0); row.number:SetWidth(26)
+            row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            row.label:SetPoint("LEFT", 32, 0); row.label:SetWidth(245)
+            row.label:SetJustifyH("LEFT")
+            row.up = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+            row.up:SetSize(48, 24); row.up:SetPoint("RIGHT", -54, 0); row.up:SetText("Up")
+            row.down = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+            row.down:SetSize(48, 24); row.down:SetPoint("RIGHT", 0, 0); row.down:SetText("Down")
+            panel.rows[index] = row
+        end
+        row.buttonName = name
+        row.number:SetText(index .. ".")
+        row.label:SetText(F.GetButtonDisplayName(name))
+        row.up:SetEnabled(F.db.manualOrdering and index > 1)
+        row.down:SetEnabled(F.db.manualOrdering and index < #names)
+        row.up:SetScript("OnClick", function() F.MoveManualButton(row.buttonName, -1) end)
+        row.down:SetScript("OnClick", function() F.MoveManualButton(row.buttonName, 1) end)
+        row:Show()
+    end
+    panel.content:SetHeight(math.max(1, #names * 32))
+end
+
+function F.ToggleOrderWindow()
+    if InCombatLockdown() then F.Print("Icon ordering can be changed after combat."); return end
+    if not F.orderWindow then
+        local panel = CreateFrame("Frame", "MinimapButtonForeverOrderWindow", UIParent, "BackdropTemplate")
+        F.orderWindow = panel
+        panel:SetSize(480, 500)
+        panel:SetPoint("CENTER", UIParent, "CENTER", -180, 0)
+        panel:SetFrameStrata("DIALOG")
+        panel:SetClampedToScreen(true)
+        panel:SetMovable(true)
+        panel:EnableMouse(true)
+        panel:RegisterForDrag("LeftButton")
+        panel:SetScript("OnDragStart", panel.StartMoving)
+        panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
+        panel:SetBackdrop({bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+            edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", edgeSize = 28,
+            insets = {left = 8, right = 8, top = 8, bottom = 8}})
+        local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        title:SetPoint("TOP", 0, -20); title:SetText("Arrange collected icons")
+        panel.mode = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        panel.mode:SetPoint("TOPLEFT", 28, -52); panel.mode:SetPoint("TOPRIGHT", -28, -52)
+        panel.mode:SetJustifyH("LEFT")
+        local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
+        close:SetPoint("TOPRIGHT", -4, -4)
+        local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
+        scroll:SetPoint("TOPLEFT", 24, -88); scroll:SetPoint("BOTTOMRIGHT", -48, 62)
+        local content = CreateFrame("Frame", nil, scroll)
+        content:SetSize(390, 1); scroll:SetScrollChild(content)
+        panel.content, panel.rows = content, {}
+        panel.empty = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        panel.empty:SetPoint("TOPLEFT", 8, -8)
+        panel.empty:SetText("No named collected icons are currently available. Scan again after their add-ons have loaded.")
+        panel.empty:SetWidth(350); panel.empty:SetJustifyH("LEFT")
+        local reset = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+        reset:SetSize(150, 26); reset:SetPoint("BOTTOMLEFT", 28, 26); reset:SetText("Reset saved order")
+        reset:SetScript("OnClick", F.ResetManualButtonOrder)
+        local done = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+        done:SetSize(100, 26); done:SetPoint("BOTTOMRIGHT", -28, 26); done:SetText("Done")
+        done:SetScript("OnClick", function() panel:Hide() end)
+        panel:Hide()
+    end
+    if F.orderWindow:IsShown() then
+        F.orderWindow:Hide()
+    else
+        F.ScanButtons()
+        F.RefreshOrderWindow()
+        F.orderWindow:Show()
+    end
+end
+
 function F.ScanButtons(report)
     if InCombatLockdown() or F.dragging or not Minimap or not F.container then return end
     if not F.db.enabled then
@@ -385,9 +478,10 @@ function F.ScanButtons(report)
             end
         end
     end
-    table.sort(F.collected, function(left, right) return left.order < right.order end)
+    F.SortCollectedButtons()
     F.Layout()
     if F.RefreshExclusions then F.RefreshExclusions() end
+    if F.RefreshOrderWindow then F.RefreshOrderWindow() end
     if report then F.Print("Scan complete: " .. added .. " new, " .. #F.collected .. " total button(s).") end
 end
 
@@ -746,6 +840,8 @@ function F.SyncOptions()
     F.syncingOptions = true
     F.options.enabled:SetChecked(F.db.enabled)
     F.options.autoClose:SetChecked(F.db.autoClose)
+    F.options.manualOrdering:SetChecked(F.db.manualOrdering)
+    F.options.arrangeOrder:SetEnabled(F.db.manualOrdering)
     local layout = F.GetLayoutMode()
     F.options.layoutHorizontal:SetChecked(layout == "horizontal")
     F.options.layoutVertical:SetChecked(layout == "vertical")
@@ -771,7 +867,7 @@ function F.ToggleOptions()
     if not F.options then
         local panel = CreateFrame("Frame", "MinimapButtonForeverOptions", UIParent, "BackdropTemplate")
         F.options = panel
-        panel:SetSize(400, 700)
+        panel:SetSize(400, 760)
         panel:SetPoint("CENTER", UIParent, "CENTER", 250, 0)
         panel:SetFrameStrata("DIALOG")
         panel:SetClampedToScreen(true)
@@ -823,11 +919,18 @@ function F.ToggleOptions()
         panel.autoClose = checkbox(-244, "Close the bar after clicking a collected icon", function(checked)
             F.SetAutoClose(checked)
         end)
+        panel.manualOrdering = checkbox(-276, "Use a saved manual icon order", function(checked)
+            F.SetManualOrdering(checked)
+        end)
+        panel.arrangeOrder = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+        panel.arrangeOrder:SetSize(130, 24); panel.arrangeOrder:SetPoint("TOPRIGHT", -26, -272)
+        panel.arrangeOrder:SetText("Arrange order")
+        panel.arrangeOrder:SetScript("OnClick", F.ToggleOrderWindow)
         local shapeLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        shapeLabel:SetPoint("TOPLEFT", 30, -286); shapeLabel:SetText("Button shape")
+        shapeLabel:SetPoint("TOPLEFT", 30, -326); shapeLabel:SetText("Button shape")
         local function shapeRadio(x, label, value)
             local radio = CreateFrame("CheckButton", nil, panel, "UIRadioButtonTemplate")
-            radio:SetPoint("TOPLEFT", x, -302)
+            radio:SetPoint("TOPLEFT", x, -342)
             local radioLabel = radio.Text or radio.text
             if radioLabel then radioLabel:SetText(label) end
             radio:SetScript("OnClick", function() F.SetButtonShape(value) end)
@@ -835,13 +938,13 @@ function F.ToggleOptions()
         end
         panel.shapeSquare = shapeRadio(28, "Square", "square")
         panel.shapeCircle = shapeRadio(138, "Circle", "circle")
-        panel.size = createSlider(panel, "MinimapButtonForeverSizeSlider", -364,
+        panel.size = createSlider(panel, "MinimapButtonForeverSizeSlider", -404,
             F.MIN_SIZE, F.MAX_SIZE, 1, F.SetSize)
-        panel.spacing = createSlider(panel, "MinimapButtonForeverSpacingSlider", -429,
+        panel.spacing = createSlider(panel, "MinimapButtonForeverSpacingSlider", -469,
             F.MIN_SPACING, F.MAX_SPACING, 1, F.SetSpacing)
-        panel.gridColumns = createSlider(panel, "MinimapButtonForeverGridColumnsSlider", -494,
+        panel.gridColumns = createSlider(panel, "MinimapButtonForeverGridColumnsSlider", -534,
             2, 8, 1, F.SetGridColumns)
-        panel.opacity = createSlider(panel, "MinimapButtonForeverOpacitySlider", -559,
+        panel.opacity = createSlider(panel, "MinimapButtonForeverOpacitySlider", -599,
             20, 100, 1, function(value) F.SetIdleOpacity(value / 100) end)
 
         local exclusions = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")

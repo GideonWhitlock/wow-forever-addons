@@ -1,4 +1,4 @@
-MINIMAP BUTTON: FOREVER - 1.0.29
+MINIMAP BUTTON: FOREVER - 1.0.30
 For WoW: Forever 1.60.1 (interface 16001).
 
 GET STARTED
@@ -39,19 +39,26 @@ Alt-drag gold icon     Move freely, or around the minimap when rim mode is on.
                        its saved free position.
 /mbf scan              Look for newly loaded minimap buttons.
 /mbf exclusions        Choose buttons that must stay on the minimap.
+/mbf order on          Enable the saved manual icon order; "off" returns to
+                       automatic alphabetical ordering.
+/mbf ordering          Open the manual ordering window.
+/mbf order reset       Reset the saved order to the current alphabetical order.
 /mbf reset             Restore the default layout and settings.
 /mbf status            Show the current version and layout.
 
 SETTINGS
 The settings window can enable or release collected buttons, choose named add-on
 buttons that must remain on the minimap, change orientation,
+optionally enable a saved manual icon order and move icons up or down,
 show or hide the bar background, choose a square or circular controller, adjust
 the controller's idle opacity, optionally close the bar after a collected icon is
 clicked, optionally clamp it to the minimap rim, change icon
 size and spacing, scan again, or reset the layout. Rim mode saves its angle and
 keeps the previous free position unchanged. The controller returns to full opacity while hovered. Size is changed
 in settings, not by left-clicking the icon.
-Auto-close is off by default. Settings, open/closed state and position save
+Auto-close and manual ordering are off by default. Newly discovered icons are
+appended to a saved manual order, while temporarily unavailable icons retain
+their positions. Settings, open/closed state and position save
 separately for each character.
 
 The prepared button bar can be opened and closed in combat. Minimap buttons are

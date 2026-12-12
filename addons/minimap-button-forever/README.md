@@ -2,7 +2,7 @@
 
 **Repository identifier:** `minimap-button-forever`  
 **Issue label:** `addon:minimap-button-forever`  
-**Current public release:** 1.0.29  
+**Current prepared release:** 1.0.30
 **Game flavour:** WoW: Forever 1.60.1, interface 16001
 
 Minimap Button: Forever gathers eligible add-on minimap buttons into one movable,
@@ -14,6 +14,9 @@ It is deliberately limited to buttons created by installed add-ons. Blizzard
 controls, protected buttons, quest markers, resource nodes and other map-location
 pins remain untouched.
 
+Version 1.0.30 adds optional saved manual ordering with safe Up and Down controls.
+Automatic alphabetical ordering remains the default; newly discovered icons append
+to a custom order and temporarily unavailable icons retain their saved positions.
 Version 1.0.29 preserves the saturation state controlled by each collected
 button's owning add-on, preventing status icons such as ForeverUI Gatherer's
 launcher from flickering between colour and grayscale. Version 1.0.28 added an
@@ -52,6 +55,9 @@ The add-on is packaged specifically for **WoW: Forever 1.60.1** and interface
 | `/mbf rim on` | Clamp the controller to the minimap rim; `off` restores its saved free position |
 | `/mbf scan` | Scan for newly loaded buttons |
 | `/mbf exclusions` | Choose named add-on buttons that must stay on the minimap |
+| `/mbf order on\|off` | Enable the saved manual icon order or return to automatic ordering |
+| `/mbf ordering` | Open the icon-order arrangement window |
+| `/mbf order reset` | Reset the saved order to the current alphabetical order |
 | `/mbf reset` | Restore the default layout and settings |
 | `/mbf status` | Print the current version and layout |
 
@@ -60,7 +66,8 @@ add-on buttons on the minimap, select horizontal or vertical layout, show or hid
 the bar background, choose a square or circular
 controller, change controller idle opacity, change icon size and spacing, rescan,
 optionally close the bar after a collected icon is clicked, optionally clamp the
-controller to the minimap rim, and reset the layout. Hovering
+controller to the minimap rim, optionally arrange icons in a saved custom order,
+and reset the layout. Hovering
 always restores the controller to full opacity. Rim mode saves its own angle, so
 turning it off restores the previous free position.
 Position and preferences are saved per character.

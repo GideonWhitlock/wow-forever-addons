@@ -1,6 +1,6 @@
 local _, F = ...
 
-F.VERSION = "1.0.29"
+F.VERSION = "1.0.30"
 F.MIN_SIZE = 20
 F.MAX_SIZE = 64
 F.MIN_SPACING = 0
@@ -25,6 +25,7 @@ local DEFAULTS = {
     idleOpacity = 1,
     clampToMinimap = false,
     minimapAngle = 225,
+    manualOrdering = false,
 }
 
 local blockedNames = {
@@ -204,6 +205,18 @@ function F.LoadSettings()
         F.db.buttonShape = DEFAULTS.buttonShape
     end
     if type(F.db.excludedButtons) ~= "table" then F.db.excludedButtons = {} end
+    if type(F.db.manualOrdering) ~= "boolean" then
+        F.db.manualOrdering = DEFAULTS.manualOrdering
+    end
+    if type(F.db.buttonOrder) ~= "table" then F.db.buttonOrder = {} end
+    local cleanOrder, seenOrder = {}, {}
+    for _, name in ipairs(F.db.buttonOrder) do
+        if type(name) == "string" and name ~= "" and not seenOrder[name] then
+            cleanOrder[#cleanOrder + 1] = name
+            seenOrder[name] = true
+        end
+    end
+    F.db.buttonOrder = cleanOrder
 end
 
 function F.GetLayoutMode()
@@ -241,6 +254,124 @@ function F.GetButtonDisplayName(name)
     name = tostring(name or "")
     local libName = name:match("^LibDBIcon10_(.+)$")
     return libName or name
+end
+
+local function automaticOrder(left, right)
+    local leftName = F.GetButtonDisplayName(left.order):lower()
+    local rightName = F.GetButtonDisplayName(right.order):lower()
+    if leftName == rightName then return tostring(left.order) < tostring(right.order) end
+    return leftName < rightName
+end
+
+function F.EnsureManualButtonOrder()
+    if not F.db then return end
+    if type(F.db.buttonOrder) ~= "table" then F.db.buttonOrder = {} end
+    local present = {}
+    for _, name in ipairs(F.db.buttonOrder) do present[name] = true end
+    local additions = {}
+    for _, info in ipairs(F.collected or {}) do
+        local name = F.GetButtonIdentifier(info.button)
+        if name and not present[name] then
+            additions[#additions + 1] = name
+            present[name] = true
+        end
+    end
+    table.sort(additions, function(left, right)
+        local leftName = F.GetButtonDisplayName(left):lower()
+        local rightName = F.GetButtonDisplayName(right):lower()
+        if leftName == rightName then return left < right end
+        return leftName < rightName
+    end)
+    for _, name in ipairs(additions) do
+        F.db.buttonOrder[#F.db.buttonOrder + 1] = name
+    end
+end
+
+function F.SortCollectedButtons()
+    if not F.collected then return end
+    if not F.db or not F.db.manualOrdering then
+        table.sort(F.collected, automaticOrder)
+        return
+    end
+    F.EnsureManualButtonOrder()
+    local positions = {}
+    for index, name in ipairs(F.db.buttonOrder) do positions[name] = index end
+    table.sort(F.collected, function(left, right)
+        local leftPosition = positions[F.GetButtonIdentifier(left.button)]
+        local rightPosition = positions[F.GetButtonIdentifier(right.button)]
+        if leftPosition and rightPosition and leftPosition ~= rightPosition then
+            return leftPosition < rightPosition
+        end
+        if leftPosition then return true end
+        if rightPosition then return false end
+        return automaticOrder(left, right)
+    end)
+end
+
+function F.SetManualOrdering(enabled)
+    if InCombatLockdown() then
+        F.Print("Icon ordering can be changed after combat.")
+        return false
+    end
+    F.db.manualOrdering = enabled and true or false
+    F.SortCollectedButtons()
+    F.Layout()
+    F.SyncOptions()
+    if F.RefreshOrderWindow then F.RefreshOrderWindow() end
+    F.Print(F.db.manualOrdering and
+        "Manual icon order enabled. Use Arrange icon order in settings." or
+        "Automatic alphabetical icon order enabled.")
+    return true
+end
+
+function F.ResetManualButtonOrder()
+    if InCombatLockdown() then
+        F.Print("Icon ordering can be changed after combat.")
+        return false
+    end
+    F.db.buttonOrder = {}
+    table.sort(F.collected, automaticOrder)
+    F.EnsureManualButtonOrder()
+    F.SortCollectedButtons()
+    F.Layout()
+    if F.RefreshOrderWindow then F.RefreshOrderWindow() end
+    F.Print("Saved manual icon order reset to the current alphabetical order.")
+    return true
+end
+
+function F.MoveManualButton(name, direction)
+    if InCombatLockdown() then
+        F.Print("Icon ordering can be changed after combat.")
+        return false
+    end
+    if not F.db.manualOrdering then
+        F.Print("Enable manual icon order first.")
+        return false
+    end
+    F.EnsureManualButtonOrder()
+    F.SortCollectedButtons()
+    local visible, currentIndex = {}, nil
+    for _, info in ipairs(F.collected or {}) do
+        local identifier = F.GetButtonIdentifier(info.button)
+        if identifier then
+            visible[#visible + 1] = identifier
+            if identifier == name then currentIndex = #visible end
+        end
+    end
+    local otherName = currentIndex and visible[currentIndex + direction] or nil
+    if not otherName then return false end
+    local first, second
+    for index, identifier in ipairs(F.db.buttonOrder) do
+        if identifier == name then first = index end
+        if identifier == otherName then second = index end
+    end
+    if not first or not second then return false end
+    F.db.buttonOrder[first], F.db.buttonOrder[second] =
+        F.db.buttonOrder[second], F.db.buttonOrder[first]
+    F.SortCollectedButtons()
+    F.Layout()
+    if F.RefreshOrderWindow then F.RefreshOrderWindow() end
+    return true
 end
 
 function F.IsButtonExcluded(buttonOrName)
@@ -490,6 +621,7 @@ function F.ResetLayout()
     F.db.autoClose = DEFAULTS.autoClose
     F.db.buttonShape, F.db.idleOpacity = DEFAULTS.buttonShape, DEFAULTS.idleOpacity
     F.db.clampToMinimap, F.db.minimapAngle = DEFAULTS.clampToMinimap, DEFAULTS.minimapAngle
+    F.db.manualOrdering, F.db.buttonOrder = DEFAULTS.manualOrdering, {}
     -- Reset is also the recovery command. Explicitly undo any accidental
     -- visibility or alpha change so the gold controller cannot remain lost
     -- after its collected buttons have been hidden.
@@ -541,6 +673,16 @@ function F.Command(message)
         F.ScanButtons(true)
     elseif command == "exclusions" or command == "exclude" then
         F.ToggleExclusions()
+    elseif command == "ordering" or command == "order" then
+        if value == "on" then
+            F.SetManualOrdering(true)
+        elseif value == "off" then
+            F.SetManualOrdering(false)
+        elseif value == "reset" then
+            F.ResetManualButtonOrder()
+        else
+            F.ToggleOrderWindow()
+        end
     elseif command == "reset" then
         F.ResetLayout()
     elseif command == "status" then
@@ -550,8 +692,9 @@ function F.Command(message)
             "; " .. F.db.buttonShape .. "; idle opacity " ..
             math.floor(F.db.idleOpacity * 100 + 0.5) .. "%; " ..
             (F.db.autoClose and "auto-close on; " or "auto-close off; ") ..
+            (F.db.manualOrdering and "manual order; " or "automatic order; ") ..
             (F.db.clampToMinimap and "minimap rim" or "free position") .. ".")
     else
-        F.Print("Commands: /mbf, /mbf exclusions, /mbf horizontal, /mbf vertical, /mbf grid, /mbf columns 4, /mbf size 40, /mbf spacing 4, /mbf shape circle, /mbf opacity 70, /mbf autoclose on|off, /mbf rim on|off, /mbf scan, /mbf reset, /mbf status")
+        F.Print("Commands: /mbf, /mbf exclusions, /mbf order on|off|reset, /mbf ordering, /mbf horizontal, /mbf vertical, /mbf grid, /mbf columns 4, /mbf size 40, /mbf spacing 4, /mbf shape circle, /mbf opacity 70, /mbf autoclose on|off, /mbf rim on|off, /mbf scan, /mbf reset, /mbf status")
     end
 end

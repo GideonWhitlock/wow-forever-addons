@@ -1,5 +1,22 @@
 MINIMAP BUTTON FOREVER - LIVE TEST CHECKLIST
 
+VERSION 1.0.30 OPTIONAL MANUAL-ORDER CHECK
+============================================
+
+1. Confirm the existing collected icons remain alphabetically ordered after
+   installing 1.0.30; manual ordering must be off by default.
+2. Open settings, enable "Use a saved manual icon order", then open
+   "Arrange order" and move two representative icons with Up and Down.
+3. Confirm the bar changes immediately and the new order survives `/reload`.
+4. Disable manual ordering and confirm alphabetical order returns. Re-enable it
+   and confirm the saved custom order returns.
+5. Load or enable another add-on button, scan, and confirm the new icon is added
+   after the saved icons without disturbing their order.
+6. Temporarily disable one ordered add-on, reload, then enable it again. Confirm
+   its icon returns to its previous saved position.
+7. Run `/mbf order reset` and confirm the saved order becomes alphabetical.
+8. Enter combat and confirm ordering controls do not perform layout changes.
+
 VERSION 1.0.29 SATURATION-PRESERVATION CHECK
 =============================================
 
