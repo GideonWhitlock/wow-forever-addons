@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.11 — 2026-12-13
+
+- The default Quick Whisper now always includes the player's level, including
+  at the level cap, for example: `Lvl 60 Hunter DPS here`.
+
 ## 1.0.10 — 2026-11-21
 
 - Quick Invite now resolves and invites the exact player represented by the

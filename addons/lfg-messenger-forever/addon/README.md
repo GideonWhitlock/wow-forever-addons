@@ -6,8 +6,8 @@ whisper the leader with your class and chosen Group Finder role, for example:
 
 > Lvl 35 Warrior DPS here
 
-Below the level cap, the default message includes your current level. At max
-level it stays shorter, for example: `Warrior DPS here`.
+The default message always includes your current level, including at the level
+cap, for example: `Lvl 60 Warrior DPS here`.
 
 ## Features
 
@@ -16,8 +16,8 @@ level it stays shorter, for example: `Warrior DPS here`.
   selection is needed first.
 - Uses the role or roles selected in the Group Finder: Tank, Healer and/or DPS.
 - Includes the player's localized class name.
-- Automatically includes the player's current level in the default message
-  until they reach the level cap.
+- Automatically includes the player's current level in every default message,
+  including at the level cap.
 - Editable message template with `{class}`, `{role}`, `{name}` and `{level}`.
 - Three-second duplicate-click protection for the same leader.
 - Right-click an individual player listing and choose **Suggest invite to party

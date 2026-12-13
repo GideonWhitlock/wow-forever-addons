@@ -2,7 +2,7 @@ local addonName, Q = ...
 
 Q.ADDON_NAME = addonName
 Q.TITLE = "Looking for Group: Forever"
-Q.VERSION = "1.0.10"
+Q.VERSION = "1.0.11"
 Q.BLIZZARD_ADDON = "Blizzard_GroupFinder_VanillaStyle"
 Q.ICON = "Interface\\Icons\\INV_Letter_15"
 Q.DEFAULTS = {
@@ -106,16 +106,7 @@ function Q.GetRoleText()
 end
 
 local function shouldShowPlayerLevel(level)
-    if type(level) ~= "number" or level <= 0 then return false end
-    local maxLevel = 60
-    if type(GetMaxPlayerLevel) == "function" then
-        local ok, value = pcall(GetMaxPlayerLevel)
-        if ok and type(value) == "number" and value > 0 then maxLevel = value end
-    elseif type(GetMaxLevelForPlayerExpansion) == "function" then
-        local ok, value = pcall(GetMaxLevelForPlayerExpansion)
-        if ok and type(value) == "number" and value > 0 then maxLevel = value end
-    end
-    return level < maxLevel
+    return type(level) == "number" and level > 0
 end
 
 function Q.BuildMessage(template)
