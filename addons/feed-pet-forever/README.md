@@ -6,19 +6,20 @@ The addon asks the game client's pet-food API whether the current pet can eat ea
 
 ## Current release
 
-- Addon version: **1.0.2**
+- Addon version: **1.0.3**
 - Release channel: **Release**
 - Game flavour: **WoW: Forever 1.60.1**
 - Interface version: **16001**
-- Static compatibility reviewed through client build **1.60.1.70205**
+- Static compatibility reviewed through client build **1.60.1.71346**
 
-Versions 1.0.1 and 1.0.2 changed the displayed title only. Feeding behavior in 1.0.2 is unchanged from the owner-accepted 1.0.0 release.
+Version 1.0.3 adds a per-character blacklist for food that should never be used for pet feeding.
 
 ## Features
 
 - Secure one-click feeding from carried bags.
 - Uses the client's current pet-food eligibility result.
 - Shows the selected food in a tooltip and the available suitable-food count on the icon.
+- Lets the player blacklist raid food or any other selected food with Ctrl-right-click.
 - Optional no-food warning and optional flashing.
 - Hides during combat, death, flight paths, mounting, vehicles, an active feeding effect, and other states where feeding is unavailable.
 - Movable and resizable alert with per-character settings.
@@ -41,6 +42,7 @@ The package targets WoW: Forever. It is not released for Retail, Classic Era, or
 
 - **Left-click:** feed the selected food.
 - **Right-click:** open settings.
+- **Ctrl-right-click:** blacklist the currently selected food and choose another.
 - **Shift-drag:** move the alert.
 - **Shift-mousewheel:** resize the alert.
 
@@ -63,6 +65,10 @@ The package targets WoW: Forever. It is not released for Retail, Classic Era, or
 | `/fpf nofood on` or `/fpf nofood off` | Show or hide the no-food warning. |
 | `/fpf flash on` or `/fpf flash off` | Enable or disable flashing. |
 | `/fpf minimap on` or `/fpf minimap off` | Show or hide the minimap button. |
+| `/fpf blacklist` | List foods excluded for this character. |
+| `/fpf blacklist add <item ID or link>` | Exclude another food. |
+| `/fpf blacklist remove <item ID or link>` | Allow an excluded food again. |
+| `/fpf blacklist clear` | Clear the complete food blacklist. |
 | `/fpf status` | Print addon, client, alert, and selected-food information for troubleshooting. |
 
 Position, size, alert preferences, and minimap settings are saved separately for each character. Settings cannot be changed during combat, and layout preview ends on entering combat.
@@ -71,7 +77,7 @@ Position, size, alert preferences, and minimap settings are saved separately for
 
 - A hunter must know Feed Pet and have a living hunter pet summoned.
 - Food is selected from carried bags only. Bank and warband-bank items are not used.
-- The client may accept cooked, raw, or buff food. The addon does not reserve food intended for the player.
+- The client may accept cooked, raw, or buff food. Blacklist anything that should be reserved for the player.
 - Feeding requires a real left-click. The addon cannot feed automatically in the background.
 - Normal spell range, cooldown, protected-action, and game-client restrictions still apply.
 - Automated tests cover addon behavior but cannot reproduce every native secure-action, rendering, event-delivery, or server-side feeding detail.

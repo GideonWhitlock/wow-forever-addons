@@ -215,7 +215,7 @@ function U.ConfigureAction(b, e)
     b.entry = e
     b:SetAttribute("*type1", nil); b:SetAttribute("*type2", nil)
     b:SetAttribute("spell", nil); b:SetAttribute("item", nil); b:SetAttribute("macrotext", nil)
-    b:SetAttribute("unit", nil)
+    b:SetAttribute("unit", nil); b:SetAttribute("target-slot", nil)
     if e.items then
         if e.itemID then
             if e.bandage then
@@ -223,7 +223,8 @@ function U.ConfigureAction(b, e)
                 b:SetAttribute("macrotext", "/stopmacro [combat][channeling]\n/use [@player] item:" .. e.itemID)
             else
                 b:SetAttribute("*type1", "item"); b:SetAttribute("item", "item:" .. e.itemID)
-                b:SetAttribute("unit", e.targetedBuff and "target" or "player")
+                if e.weaponSlot then b:SetAttribute("target-slot", e.weaponSlot)
+                else b:SetAttribute("unit", e.targetedBuff and "target" or "player") end
             end
         end
     elseif e.rule == "pethealth" and not e.petSpell then

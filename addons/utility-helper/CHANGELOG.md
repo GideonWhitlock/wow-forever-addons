@@ -1,5 +1,13 @@
 # Utility Helper: Forever changelog
 
+## 0.1.39
+
+- Added a learned Warlock reminder to create a Firestone when none is carried.
+- Added an outside-combat item button that applies the strongest carried Firestone directly to the main-hand weapon when its coating is missing.
+- Distinguished Firestone enchant IDs from wizard oil through Forever's modern weapon-enchant API.
+- Registered weapon-enchant and inventory changes for prompt refreshes.
+- Corrected the internal version reported by `/uh status`, which was still showing 0.1.36 in releases 0.1.37 and 0.1.38.
+
 ## 0.1.38
 
 - Fixed custom player-buff reminders disappearing outside combat after arrange mode closed.

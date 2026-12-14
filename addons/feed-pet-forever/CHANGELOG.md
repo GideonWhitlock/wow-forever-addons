@@ -2,6 +2,13 @@
 
 This changelog records public Release versions of Feed Pet: Forever. Dates use ISO format.
 
+## 1.0.3 — 2026-12-14
+
+- Added a per-character food blacklist so raid food or any other accepted food can be reserved for the player.
+- Added Ctrl-right-click on the selected feeding icon to blacklist that food and immediately select another suitable item.
+- Added `/fpf blacklist` list, add, remove, and clear commands.
+- Added a settings button that clears every blacklisted food.
+
 ## 1.0.2 — 2026-10-02
 
 - Corrected the displayed addon title to **Feed Pet: Forever**.

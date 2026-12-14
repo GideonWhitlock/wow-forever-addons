@@ -119,6 +119,7 @@ function F.Tooltip()
         GameTooltip:AddLine((F.reason or "Hungry") .. " - left-click to feed.", 1, 1, 1)
         GameTooltip:AddLine(F.food.link or F.food.name, 1, 1, 1)
         GameTooltip:AddLine("Suitable food in bags: " .. F.foodCount, 0.7, 0.9, 0.7)
+        GameTooltip:AddLine("Ctrl-right-click: never use this food", 1, 0.75, 0.35)
     else
         GameTooltip:AddLine("Your pet needs feeding, but has no suitable food in your bags.", 1, 0.5, 0.4, true)
         local diet = C_PetInfo and C_PetInfo.GetPetFoodTypes and C_PetInfo.GetPetFoodTypes()
@@ -206,7 +207,7 @@ function F.ToggleOptions()
     if not F.options then
         local panel = CreateFrame("Frame", "FeedPetForeverOptions", UIParent, "BackdropTemplate")
         F.options = panel
-        panel:SetSize(340, 320); panel:SetPoint("CENTER", UIParent, "CENTER", 220, 0)
+        panel:SetSize(340, 350); panel:SetPoint("CENTER", UIParent, "CENTER", 220, 0)
         panel:SetFrameStrata("DIALOG"); panel:SetClampedToScreen(true); panel:EnableMouse(true)
         panel:SetMovable(true); panel:RegisterForDrag("LeftButton")
         panel:SetScript("OnDragStart", panel.StartMoving)
@@ -256,6 +257,15 @@ function F.ToggleOptions()
                 F.db.minimapHidden = self:GetChecked() and true or false; F.UpdateMinimap(true)
             end
         end)
+        panel.clearBlacklist = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+        panel.clearBlacklist:SetSize(190, 25); panel.clearBlacklist:SetPoint("TOP", 0, -247)
+        panel.clearBlacklist:SetScript("OnClick", function()
+            if not InCombatLockdown() then
+                F.ClearFoodBlacklist()
+                panel.clearBlacklist:SetText("Clear food blacklist (0)")
+                panel.clearBlacklist:Disable()
+            end
+        end)
         local function button(x, label, action)
             local c = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
             c:SetSize(90, 25); c:SetPoint("BOTTOMLEFT", x, 24); c:SetText(label)
@@ -279,6 +289,9 @@ function F.ToggleOptions()
     F.options.flash:SetChecked(F.db.flash)
     F.options.minimap:SetChecked(F.db.minimapHidden)
     F.options.layout:SetText(F.unlocked and "Lock" or "Unlock")
+    local blacklistCount = F.BlacklistCount()
+    F.options.clearBlacklist:SetText("Clear food blacklist (" .. blacklistCount .. ")")
+    if blacklistCount > 0 then F.options.clearBlacklist:Enable() else F.options.clearBlacklist:Disable() end
     F.ApplyLayout()
     F.options:Show()
 end

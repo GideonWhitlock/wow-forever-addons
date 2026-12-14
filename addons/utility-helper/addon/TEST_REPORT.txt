@@ -1,4 +1,14 @@
-# Utility Helper: Forever 0.1.38 — verification record
+# Utility Helper: Forever 0.1.39 — verification record
+
+## 0.1.39 Firestone maintenance
+
+- Static review confirms use of Forever's modern `C_Item.GetWeaponEnchantInfo`
+  list and the four Firestone enchant IDs (1803, 1823, 1824 and 1825).
+- The application action uses a fixed secure item button with main-hand slot 16
+  prepared outside combat; wizard oil does not count as a Firestone coating.
+- Creation and application are separate outside-combat reminders. Live Warlock
+  verification remains requested because this checkout has no Lua runtime and
+  the current owner character cannot exercise the Warlock-only workflow.
 
 ## 0.1.38 custom self-buff maintenance
 

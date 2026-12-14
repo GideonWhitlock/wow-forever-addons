@@ -1,3 +1,8 @@
+1.0.3 - 2026-12-14
+- Added a per-character food blacklist so raid or player food can be excluded.
+- Ctrl-right-clicking the selected feeding icon blacklists that food and immediately chooses another suitable item.
+- Added blacklist list/add/remove/clear commands and a settings button to clear every excluded food.
+
 1.0.2 - 2026-10-02
 - Corrected the displayed addon title to Feed Pet: Forever.
 - Kept the FeedPetForever folder, saved settings and slash commands unchanged.

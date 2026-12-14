@@ -1,4 +1,4 @@
-FEED PET: FOREVER - 1.0.2
+FEED PET: FOREVER - 1.0.3
 For WoW: Forever 1.60.1 (interface 16001), hunter characters.
 
 GET STARTED
@@ -15,8 +15,9 @@ The tooltip names the chosen food. A small count shows suitable available food.
 
 The addon asks Forever's own CanPetEatItem API which foods the current pet
 accepts. It chooses the highest item-level accepted food, then the smaller
-stack on a tie. It can use cooked, raw or buff food if the client accepts it;
-there is no personal-food reserve. It does not use bank or warband-bank items.
+stack on a tie. It can use cooked, raw or buff food if the client accepts it.
+Ctrl-right-click the selected feeding icon to blacklist that food permanently
+for this character. It does not use bank or warband-bank items.
 It rechecks the bag slots at click time so sorting or moving food is handled.
 
 When no suitable food is available, the feeding button becomes a red,
@@ -42,6 +43,7 @@ Minimap right-click  Toggle the nonfeeding layout preview.
 Minimap drag         Reposition its button around the edge of the minimap.
 /fpf              Open the small settings window.
 Right-click icon  Open settings when the icon is visible.
+Ctrl-right-click  Blacklist the currently selected food and choose another.
 Shift-drag        Move the icon while an alert is visible.
 Shift-mousewheel  Resize while an alert is visible.
 /fpf unlock       Show a nonfeeding preview; drag to move, wheel to resize.
@@ -52,17 +54,20 @@ Shift-mousewheel  Resize while an alert is visible.
 /fpf nofood off   Hide the no-food warning ("on" enables it).
 /fpf flash off    Use a steady icon ("on" enables flashing).
 /fpf minimap off  Hide the minimap button ("on" restores it).
+/fpf blacklist    List foods this character has blacklisted.
+/fpf blacklist add 12345      Blacklist an item ID or pasted item link.
+/fpf blacklist remove 12345   Allow that food again.
+/fpf blacklist clear          Allow every previously blacklisted food again.
 /fpf status       Print addon/client versions and current alert/food information.
 
 Layout preview deliberately shows the icon even when feeding is not needed.
 Feeding is disabled during preview or Shift-dragging. Close the settings window,
 click Done, or type /fpf lock to finish. Combat also exits preview mode.
-Position, size, no-food preference and flashing preference save per character.
+Position, size, food blacklist, no-food preference and flashing preference save per character.
 The minimap button position and visibility also save per character.
 Settings cannot be changed in combat. Preview never persists through reloads.
 
 VALIDATION
-This version received a static compatibility review for 1.60.1 build 70170.
-Automated Lua 5.1 behavior tests passed. Feeding behavior is unchanged from
-the owner-accepted 1.0.0 release; this update corrects the displayed title only.
+This version received a static compatibility review for 1.60.1 build 71346.
+The food blacklist requires a short in-game acceptance check; see TEST_NOTES.txt.
 See TEST_NOTES.txt for a short checklist. No third-party addon is required.

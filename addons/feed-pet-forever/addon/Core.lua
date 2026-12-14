@@ -1,5 +1,5 @@
 local _, F = ...
-F.VERSION = "1.0.2"
+F.VERSION = "1.0.3"
 F.FEED_SPELL = 6991
 F.FEED_EFFECT = 1539
 F.DEFAULT_SIZE = 64
@@ -25,6 +25,16 @@ function F.LoadSettings()
     if type(db.flash) ~= "boolean" then db.flash = true end
     db.minimapAngle = finite(db.minimapAngle) and db.minimapAngle % 360 or 225
     if type(db.minimapHidden) ~= "boolean" then db.minimapHidden = false end
+    local blacklist = {}
+    if type(db.foodBlacklist) == "table" then
+        for itemID, blocked in pairs(db.foodBlacklist) do
+            itemID = tonumber(itemID)
+            if blocked and itemID and itemID > 0 and itemID == math.floor(itemID) then
+                blacklist[itemID] = true
+            end
+        end
+    end
+    db.foodBlacklist = blacklist
     F.unlocked = false -- Layout mode never survives a reload.
     F.bagsDirty = true
 end
@@ -90,7 +100,7 @@ end
 -- Use the client's native diet/eligibility check; no English tooltip parsing
 -- or incomplete item-ID whitelist. Only carried bags are scanned, never banks.
 function F.FindFood()
-    local best, count, pending, locked = nil, 0, false, false
+    local best, count, pending, locked, excluded = nil, 0, false, false, 0
     for bag = 0, (NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4) do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
             local item = C_Container.GetContainerItemInfo(bag, slot)
@@ -99,7 +109,9 @@ function F.FindFood()
                 if not name then
                     pending = true -- GetItemInfo requests uncached data; retry on its event.
                 elseif C_PetInfo.CanPetEatItem(item.itemID) then
-                    if item.isLocked then
+                    if F.db.foodBlacklist[item.itemID] then
+                        excluded = excluded + item.stackCount
+                    elseif item.isLocked then
                         locked = true
                     else
                         count = count + item.stackCount
@@ -115,9 +127,60 @@ function F.FindFood()
             end
         end
     end
-    F.food, F.foodCount = best, count
+    F.food, F.foodCount, F.excludedFoodCount = best, count, excluded
     F.pendingItems, F.lockedFood, F.bagsDirty = pending, locked, false
     return best
+end
+
+function F.BlacklistCount()
+    local count = 0
+    for _ in pairs(F.db.foodBlacklist) do count = count + 1 end
+    return count
+end
+
+function F.BlacklistFood(itemID, label)
+    itemID = tonumber(itemID)
+    if not itemID or itemID <= 0 then return false end
+    itemID = math.floor(itemID)
+    F.db.foodBlacklist[itemID] = true
+    F.bagsDirty = true
+    F.Print("Blacklisted " .. (label or ("item:" .. itemID)) .. ". It will not be selected for feeding.")
+    F.Refresh(true)
+    return true
+end
+
+function F.UnblacklistFood(itemID)
+    itemID = tonumber(itemID)
+    if not itemID then return false end
+    itemID = math.floor(itemID)
+    if not F.db.foodBlacklist[itemID] then return false end
+    F.db.foodBlacklist[itemID] = nil
+    F.bagsDirty = true
+    local name = C_Item.GetItemInfo(itemID)
+    F.Print("Removed " .. (name or ("item:" .. itemID)) .. " from the food blacklist.")
+    F.Refresh(true)
+    return true
+end
+
+function F.ClearFoodBlacklist()
+    local count = F.BlacklistCount()
+    F.db.foodBlacklist = {}
+    F.bagsDirty = true
+    F.Refresh(true)
+    F.Print(count == 0 and "The food blacklist is already empty."
+        or ("Cleared " .. count .. " food " .. (count == 1 and "entry." or "entries.")))
+end
+
+function F.PrintFoodBlacklist()
+    if F.BlacklistCount() == 0 then F.Print("The food blacklist is empty."); return end
+    F.Print("Blacklisted pet food:")
+    local ids = {}
+    for itemID in pairs(F.db.foodBlacklist) do ids[#ids + 1] = itemID end
+    table.sort(ids)
+    for _, itemID in ipairs(ids) do
+        local name, link = C_Item.GetItemInfo(itemID)
+        F.Print("- " .. (link or name or ("item:" .. itemID)) .. " (" .. itemID .. ")")
+    end
 end
 
 function F.Disarm()
@@ -159,6 +222,7 @@ function F.PreClick(_, mouseButton)
     -- Re-read the bags immediately before the protected click. A bag sort, trade,
     -- sold stack or different pet must never leave the old slot armed.
     F.Refresh(true)
+    F.blacklistClick = mouseButton == "RightButton" and IsControlKeyDown() and F.food or false
     if mouseButton ~= "LeftButton" or IsShiftKeyDown() or F.dragging
         or GetTime() < (F.dragStoppedAt or -1) + 0.2
         or (SpellIsTargeting and SpellIsTargeting())
@@ -173,8 +237,14 @@ end
 function F.PostClick(_, mouseButton)
     F.clickInProgress = false
     if InCombatLockdown() then return end
-    F.Refresh()
-    if mouseButton == "RightButton" then F.ToggleOptions() end
+    local blacklistFood = F.blacklistClick
+    F.blacklistClick = nil
+    if blacklistFood then
+        F.BlacklistFood(blacklistFood.id, blacklistFood.link or blacklistFood.name)
+    else
+        F.Refresh()
+        if mouseButton == "RightButton" then F.ToggleOptions() end
+    end
 end
 
 function F.SetLayout(enabled, noFood)
@@ -208,14 +278,31 @@ function F.Command(message)
         F.db.flash = arg == "on"; F.Refresh()
     elseif cmd == "minimap" and (arg == "on" or arg == "off") then
         F.db.minimapHidden = arg == "off"; F.UpdateMinimap(true)
+    elseif cmd == "blacklist" then
+        local action, value = arg:match("^(%S*)%s*(.-)%s*$")
+        action = action:lower()
+        local itemID = tonumber(value:match("item:(%d+)") or value)
+        if action == "clear" then
+            F.ClearFoodBlacklist()
+        elseif action == "add" and itemID then
+            local name, link = C_Item.GetItemInfo(itemID)
+            F.BlacklistFood(itemID, link or name or ("item:" .. itemID))
+        elseif (action == "remove" or action == "delete") and itemID then
+            if not F.UnblacklistFood(itemID) then F.Print("That item is not blacklisted.") end
+        elseif action == "" or action == "list" then
+            F.PrintFoodBlacklist()
+        else
+            F.Print("Blacklist commands: /fpf blacklist, add <item ID/link>, remove <item ID/link>, clear.")
+        end
     elseif cmd == "status" then
         F.Refresh(true)
         local version, build, _, interface = GetBuildInfo()
         F.Print(F.VERSION .. "; client " .. version .. " (" .. build .. "), interface " .. interface)
         F.Print("State: " .. (F.mode or "hidden") .. "; " .. (F.reason or "Waiting"))
         if F.food then F.Print("Selected: " .. F.food.name .. "; bag " .. F.food.bag .. ", slot " .. F.food.slot) end
+        F.Print("Blacklisted foods: " .. F.BlacklistCount())
     elseif cmd == "" or cmd == "options" then F.ToggleOptions()
     else
-        F.Print("/fpf opens settings. Commands: unlock, lock, size 24-160, reset, test nofood, nofood on/off, flash on/off, minimap on/off, status.")
+        F.Print("/fpf opens settings. Commands: unlock, lock, size 24-160, reset, test nofood, nofood on/off, flash on/off, minimap on/off, blacklist, status.")
     end
 end

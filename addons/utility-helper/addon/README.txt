@@ -1,6 +1,13 @@
 # Utility Helper: Forever
 
-Version **0.1.38** for **WoW: Forever 1.60.1**, interface **16001**.
+Version **0.1.39** for **WoW: Forever 1.60.1**, interface **16001**.
+
+**Warlocks now receive separate Firestone creation and application reminders.**
+When no Firestone is carried, the learned Create Firestone rank appears outside
+combat. When a stone is carried but its coating is missing from the main-hand
+weapon, a second secure button applies the strongest available stone directly
+to that weapon. Forever's weapon-enchant records distinguish Firestone from
+wizard oil, so an oil no longer hides the missing-Firestone reminder.
 
 **Custom player-buff reminders now remain available outside combat.** Existing
 saved entries are normalised automatically, and newly added player buffs use

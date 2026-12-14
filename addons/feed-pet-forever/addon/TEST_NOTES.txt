@@ -1,7 +1,7 @@
-OPTIONAL LIVE CHECKLIST - build 1.60.1.70170
+OPTIONAL LIVE CHECKLIST - build 1.60.1.71346
 
-Version 1.0.2 corrects the displayed title only. The feeding workflow was
-owner-tested and accepted for 1.0.0; these remain optional diagnostic checks.
+The core feeding workflow was owner-tested and accepted for 1.0.0. Version
+1.0.3 adds the per-character blacklist checks described below.
 
 1. Enable the addon on a hunter who knows Feed Pet. /fpf opens settings.
    The minimap button should also open settings on left-click, toggle layout
@@ -21,6 +21,10 @@ owner-tested and accepted for 1.0.0; these remain optional diagnostic checks.
 5. Check a second pet family with a different diet. Unsuitable items must not
    be selected. Check that the lowest-level food still accepted by the native
    API really feeds this beta pet; report any client rejection with /fpf status.
+   With at least two suitable foods, Ctrl-right-click the selected food. The
+   tooltip must switch to the other food and the excluded item must not be used.
+   Open settings, clear the food blacklist, and confirm the original food can
+   be selected again. Repeat `/reload` once before clearing to confirm persistence.
 6. Verify no alert while happy, in player combat, in pet-only combat, pet dead,
    dismissed, player dead/ghost, mounted, or riding a griffin/wyvern taxi.
    When normal conditions return, the correct alert should return.

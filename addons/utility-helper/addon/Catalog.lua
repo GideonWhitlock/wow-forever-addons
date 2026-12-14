@@ -1,5 +1,5 @@
 local _, U = ...
-U.VERSION = "0.1.36"
+U.VERSION = "0.1.39"
 U.TITLE = "Utility Helper: Forever"
 U.catalog = {}
 -- IDs identify spell families. The spellbook supplies the learned rank and localized name.
@@ -169,12 +169,16 @@ a("WARLOCK", 1454, "Life Tap", "manahealth", "player",
     {note = "Use when mana is at or below the mana threshold and health is above the health threshold."})
 local healthstoneItems = {19013, 19012, 9421, 19011, 19010, 5510, 19009, 19008, 5509, 19007, 19006, 5511, 19005, 19004, 5512}
 local soulstoneItems = {16896, 16895, 16893, 16892, 5232}
+local firestoneItems = {13701, 13700, 13699, 1254}
 a("WARLOCK", 6201, "Create Healthstone", "missingitem", "player",
     {outOfCombat = true, restOnly = true, missingItems = healthstoneItems,
     note = "Shown outside combat when you do not have a Healthstone."})
 a("WARLOCK", 693, "Create Soulstone", "missingitem", "player",
     {outOfCombat = true, restOnly = true, missingItems = soulstoneItems,
     note = "Shown outside combat when you do not have a Soulstone."})
+a("WARLOCK", 6366, "Create Firestone", "missingitem", "player",
+    {outOfCombat = true, restOnly = true, missingItems = firestoneItems,
+    note = "Shown outside combat when you do not have a Firestone."})
 a("WARLOCK", 698, "Ritual of Summoning", "manual", "player", {outOfCombat = true})
 
 a("WARRIOR", 6552, "Pummel", "interrupt", "target", {incidentalDamage = true})
@@ -295,6 +299,10 @@ U.itemGroups = {
         missingAura = true, restOnly = true, outOfCombat = true, icon = "Interface\\Icons\\Spell_Shadow_SoulGem",
         buffAuras = {20707, 20762, 20763, 20764, 20765}, items = soulstoneItems,
         note = "Apply before combat to store your own resurrection. After death, WoW presents the Soulstone resurrection choice."},
+    {key = "ITEM:firestone", class = "WARLOCK", label = "Apply Firestone", rule = "weaponenchant", target = "player",
+        restOnly = true, outOfCombat = true, requiresSpellID = 6366, weaponSlot = INVSLOT_MAINHAND or 16,
+        icon = "Interface\\Icons\\INV_Misc_Gem_Bloodstone_02", items = firestoneItems,
+        note = "Shown outside combat when a Firestone is in your bags but its weapon coating is missing. Wizard oil does not suppress it."},
     {key = "ITEM:bandage", label = "Bandage (self)", rule = "health", target = "player",
         restOnly = true, outOfCombat = true, bandage = true, usableSelection = true,
         icon = "Interface\\Icons\\INV_Misc_Bandage_12", blockedAuras = {11196},
@@ -309,5 +317,6 @@ U.ruleLabels = {
     buff = "Missing buff", resurrect = "Dead ally", petdead = "Dead pet", petmissing = "Missing pet",
     falling = "Falling", swimming = "Swimming", tracking = "No resource tracker active",
     missingitem = "Missing conjured item", shapeshiftbreak = "Shapeshift-breakable control",
+    weaponenchant = "Missing weapon coating",
     manual = "Manual utility",
 }

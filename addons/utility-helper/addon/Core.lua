@@ -126,6 +126,28 @@ function U.ResolveSpell(id, pet)
     end
 end
 function U.ItemCount(id) return U.Public(C_Item and C_Item.GetItemCount, id, false, false, false) or 0 end
+local firestoneEnchants = {[1803] = true, [1823] = true, [1824] = true, [1825] = true}
+function U.FirestoneActive()
+    local api = C_Item and C_Item.GetWeaponEnchantInfo
+    local slot = Enum and Enum.WeaponSlot and Enum.WeaponSlot.MainHand
+    if type(api) ~= "function" or slot == nil then return nil end
+    local ok, enchants = U.Call(api, slot)
+    if not ok or U.Secret(enchants) or type(enchants) ~= "table" then return nil end
+    local readable = true
+    for _, enchant in ipairs(enchants) do
+        if U.Secret(enchant) or type(enchant) ~= "table" then
+            readable = false
+        else
+            local has, enchantID = enchant.hasEnchant, enchant.enchantID
+            if U.Secret(has) or U.Secret(enchantID) then
+                readable = false
+            elseif has and firestoneEnchants[enchantID] then
+                return true
+            end
+        end
+    end
+    if readable then return false end
+end
 function U.SelectItem(group)
     -- Selection changes only out of combat. The same item identity remains bound during a fight.
     local fallbackID, fallbackName
@@ -197,6 +219,7 @@ function U.BuildEntries()
     end
     for _, group in ipairs(U.itemGroups) do
         if (not group.class or group.class == U.class)
+            and (not group.requiresSpellID or U.ResolveSpell(group.requiresSpellID))
             and (group.rule ~= "mana" or (U.class ~= "WARRIOR" and U.class ~= "ROGUE")) then
             local e = {}; for k, v in pairs(group) do e[k] = v end
             e.itemID, e.name = U.SelectItem(group)
@@ -584,6 +607,14 @@ function U.Condition(e, unit)
             if U.ItemCount(id) > 0 then return false, "Required conjured item is already in your bags" end
         end
         return true, "Conjured item missing from your bags"
+    end
+    if e.rule == "weaponenchant" then
+        if U.Public(GetInventoryItemID, "player", e.weaponSlot or 16) == nil then
+            return false, "Equip a main-hand weapon first"
+        end
+        local active = U.FirestoneActive()
+        if active == nil then return nil, "Weapon coating information unavailable" end
+        return not active, active and "Firestone is already applied" or "Firestone coating is missing"
     end
     if e.rule == "shapeshiftbreak" then
         local controlled, controlType = U.HasShapeshiftBreakableControl()
