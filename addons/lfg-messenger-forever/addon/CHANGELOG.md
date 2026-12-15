@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.12 — 2026-12-15
+
+- Direct invites now count the assigned roles already present in a five-person
+  party and choose one compatible missing role from the candidate's listing.
+- A Tank/DPS candidate is now invited specifically as Tank when the party
+  already contains its healer and three DPS players.
+- An invite is stopped when the party role census is reliable but the candidate
+  has not advertised any remaining vacancy.
+- If a current party member has no readable assigned role, invite wording falls
+  back to the candidate's advertised roles rather than guessing.
+- Fixed recycled result rows retaining another player's invite target. The
+  clicked button now resolves the row's current result at click time and prefers
+  current ScrollBox element data over stale frame fields.
+
 ## 1.0.11 — 2026-12-13
 
 - The default Quick Whisper now always includes the player's level, including

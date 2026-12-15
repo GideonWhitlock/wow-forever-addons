@@ -2,7 +2,7 @@ local addonName, Q = ...
 
 Q.ADDON_NAME = addonName
 Q.TITLE = "Looking for Group: Forever"
-Q.VERSION = "1.0.11"
+Q.VERSION = "1.0.12"
 Q.BLIZZARD_ADDON = "Blizzard_GroupFinder_VanillaStyle"
 Q.ICON = "Interface\\Icons\\INV_Letter_15"
 Q.DEFAULTS = {
@@ -69,6 +69,14 @@ local function roleTextFromFlags(flags)
     if flags.HEALER or flags.healer then roles[#roles + 1] = "Healer" end
     if flags.DAMAGER or flags.DPS or flags.dps then roles[#roles + 1] = "DPS" end
     return #roles > 0 and table.concat(roles, "/") or "DPS"
+end
+
+local function hasRole(flags, role)
+    if type(flags) ~= "table" then return false end
+    if role == "TANK" then return flags.TANK or flags.tank end
+    if role == "HEALER" then return flags.HEALER or flags.healer end
+    if role == "DAMAGER" then return flags.DAMAGER or flags.DPS or flags.dps end
+    return false
 end
 
 local function className()
@@ -190,8 +198,12 @@ function Q.GetResultPlayer(resultID)
     local classToken = member and member.classFilename
     local class = classToken and LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[classToken]
     if type(class) ~= "string" or class == "" then class = classToken or "Player" end
-    local role = roleTextFromFlags(member and member.lfgRoles)
-    return { name = target, class = class, role = role, resultID = resultID, info = info }
+    local roleFlags = member and member.lfgRoles
+    local role = roleTextFromFlags(roleFlags)
+    return {
+        name = target, class = class, role = role, roleFlags = roleFlags,
+        resultID = resultID, info = info,
+    }
 end
 
 local function cleanActivityName(value)
@@ -245,13 +257,94 @@ function Q.GetResultActivity(resultID, info)
     return "your selected activity"
 end
 
+local function normalizeAssignedRole(role)
+    if role == "TANK" then return "TANK" end
+    if role == "HEALER" then return "HEALER" end
+    if role == "DAMAGER" or role == "DPS" then return "DAMAGER" end
+end
+
+local function selectedPlayerRole()
+    if type(GetLFGRoles) ~= "function" then return nil end
+    local ok, _, tank, healer, damage = pcall(GetLFGRoles)
+    if not ok then return nil end
+    local selected, count
+    count = 0
+    if tank then selected, count = "TANK", count + 1 end
+    if healer then selected, count = "HEALER", count + 1 end
+    if damage then selected, count = "DAMAGER", count + 1 end
+    return count == 1 and selected or nil
+end
+
+function Q.GetPartyRoleNeeds()
+    if type(IsInRaid) == "function" then
+        local ok, inRaid = pcall(IsInRaid)
+        if ok and inRaid then return nil, "Raid role composition is not used for dungeon invites" end
+    end
+
+    local partyMembers = 0
+    if type(GetNumSubgroupMembers) == "function" then
+        local ok, count = pcall(GetNumSubgroupMembers)
+        if ok and not Q.IsSecret(count) then partyMembers = tonumber(count) or 0 end
+    elseif type(GetNumGroupMembers) == "function" then
+        local ok, count = pcall(GetNumGroupMembers)
+        if ok and not Q.IsSecret(count) then partyMembers = math.max(0, (tonumber(count) or 1) - 1) end
+    end
+    if partyMembers <= 0 then return nil, "You are not currently in a party" end
+
+    local counts = { TANK = 0, HEALER = 0, DAMAGER = 0 }
+    for index = 0, partyMembers do
+        local unit = index == 0 and "player" or ("party" .. index)
+        local assigned
+        if type(UnitGroupRolesAssigned) == "function" then
+            local ok, value = pcall(UnitGroupRolesAssigned, unit)
+            if ok and not Q.IsSecret(value) then assigned = normalizeAssignedRole(value) end
+        end
+        if not assigned and index == 0 then assigned = selectedPlayerRole() end
+        if not assigned then
+            return nil, "One or more current party roles are not assigned"
+        end
+        counts[assigned] = counts[assigned] + 1
+    end
+    return {
+        TANK = math.max(0, 1 - counts.TANK),
+        HEALER = math.max(0, 1 - counts.HEALER),
+        DAMAGER = math.max(0, 3 - counts.DAMAGER),
+    }, nil, counts
+end
+
+local function advertisedRole(player, role)
+    if hasRole(player and player.roleFlags, role) then return true end
+    local text = player and player.role
+    if Q.IsSecret(text) or type(text) ~= "string" then return false end
+    local wanted = role == "TANK" and "Tank" or role == "HEALER" and "Healer" or "DPS"
+    for value in text:gmatch("[^/]+") do
+        value = value:gsub("^%s+", ""):gsub("%s+$", "")
+        if value == wanted or normalizeAssignedRole(value) == role then return true end
+    end
+    return false
+end
+
 function Q.GetInviteRole(player)
     local role = type(player) == "table" and player.role or player
     if Q.IsSecret(role) or type(role) ~= "string" or role == "" then return nil end
-    if role == "TANK" then return "Tank" end
-    if role == "HEALER" then return "Healer" end
-    if role == "DAMAGER" then return "DPS" end
-    return role
+    local fallback = role == "TANK" and "Tank"
+        or role == "HEALER" and "Healer"
+        or role == "DAMAGER" and "DPS" or role
+    if type(player) ~= "table" then return fallback end
+
+    local needs = Q.GetPartyRoleNeeds()
+    if not needs then return fallback end
+    local order = {
+        { token = "TANK", label = "Tank" },
+        { token = "HEALER", label = "Healer" },
+        { token = "DAMAGER", label = "DPS" },
+    }
+    for _, entry in ipairs(order) do
+        if needs[entry.token] > 0 and advertisedRole(player, entry.token) then
+            return entry.label
+        end
+    end
+    return nil, ("Your party has no open role advertised by %s."):format(player.name or "that player")
 end
 
 function Q.SendInviteWhisper(target, activity, role, suggested)
@@ -288,6 +381,8 @@ end
 function Q.InviteResult(resultID, inviteAction)
     local player, reason = Q.GetResultPlayer(resultID)
     if not player then Q.Print(reason); return false end
+    local role, roleReason = Q.GetInviteRole(player)
+    if roleReason then Q.Print(roleReason); return false end
     local invite = inviteAction or (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     if type(invite) ~= "function" then Q.Print("Inviting is unavailable."); return false end
     local wasInGroup = IsInGroup and IsInGroup()
@@ -295,7 +390,6 @@ function Q.InviteResult(resultID, inviteAction)
     local ok, result = pcall(invite, player.name)
     if not ok or result == false then Q.Print("The invite request could not be sent."); return false end
     local activity = Q.GetResultActivity(resultID, player.info)
-    local role = Q.GetInviteRole(player)
     if Q.db.inviteWhispers ~= false then
         Q.SendInviteWhisper(player.name, activity, role, not wasLeader)
     end
@@ -311,14 +405,6 @@ function Q.WhisperForResult(resultID)
         or (UnitIsGroupLeader and UnitIsGroupLeader("player"))
     return Q.SendInviteWhisper(player.name, Q.GetResultActivity(resultID, player.info),
         Q.GetInviteRole(player), not isLeader)
-end
-
-local function hasRole(flags, role)
-    if type(flags) ~= "table" then return false end
-    if role == "TANK" then return flags.TANK or flags.tank end
-    if role == "HEALER" then return flags.HEALER or flags.healer end
-    if role == "DAMAGER" then return flags.DAMAGER or flags.DPS or flags.dps end
-    return true
 end
 
 function Q.ResultMatchesRole(resultID, role)

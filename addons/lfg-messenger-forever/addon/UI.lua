@@ -2,16 +2,29 @@ local _, Q = ...
 
 local elapsed = 0
 
-local function getResultID(row)
-    if not row then return nil end
-    local data = row.elementData or row.data
-    if type(data) ~= "table" and type(row.GetElementData) == "function" then
-        local ok, value = pcall(row.GetElementData, row)
-        if ok then data = value end
-    end
-    local resultID = row.resultID or row.searchResultID or (type(data) == "table" and data.resultID)
+local function resultIDFromData(data)
+    if type(data) ~= "table" then return nil end
+    local resultID = data.resultID or data.searchResultID
+        or (type(data.data) == "table" and (data.data.resultID or data.data.searchResultID))
     return type(resultID) == "number" and resultID or nil
 end
+
+function Q.GetRowResultID(row)
+    if not row then return nil end
+    -- ScrollBox frames are recycled. Ask the row for its current element first;
+    -- direct resultID fields can still describe the player that occupied this
+    -- frame before the most recent scroll or result refresh.
+    if type(row.GetElementData) == "function" then
+        local ok, value = pcall(row.GetElementData, row)
+        local resultID = ok and resultIDFromData(value)
+        if resultID then return resultID end
+    end
+    local resultID = resultIDFromData(row.elementData) or resultIDFromData(row.data)
+        or row.resultID or row.searchResultID
+    return type(resultID) == "number" and resultID or nil
+end
+
+local getResultID = Q.GetRowResultID
 
 local function configureInviteButton(row)
     local resultID = getResultID(row)
@@ -40,11 +53,10 @@ local function configureInviteButton(row)
         button:SetPoint("RIGHT", row, "RIGHT", -8, 0)
         button:SetFrameLevel(row:GetFrameLevel() + 5)
         button:SetScript("OnClick", function(self)
-            local id = self.resultID
+            -- Resolve from the owning row at click time. Blizzard can recycle a
+            -- visible row after this button was last configured.
+            local id = getResultID(self.ownerRow or (self.GetParent and self:GetParent()))
             if not id then return end
-            -- Blizzard's action follows the browse frame's current selection,
-            -- which can differ from this recycled row. Resolve and invite the
-            -- exact player represented by the clicked result ID instead.
             Q.InviteResult(id)
         end)
         button:SetScript("OnEnter", function(self)
@@ -56,7 +68,7 @@ local function configureInviteButton(row)
         button:SetScript("OnLeave", function() GameTooltip:Hide() end)
     end
 
-    button.resultID = resultID
+    button.ownerRow = row
     button.inviteText = inviteText or (GROUP_INVITE or "Group Invite")
     button:SetText(INVITE or "Invite")
     button:Show()

@@ -25,6 +25,11 @@ cap, for example: `Lvl 60 Warrior DPS here`.
   leader an approval prompt, while party leaders invite the player directly.
 - Direct invites and invite suggestions automatically tell the player which
   activity and selected role the invitation is for.
+- In an assigned five-person party, invites compare the candidate's advertised
+  roles with the open tank, healer and DPS slots. Multi-role candidates are
+  invited for one compatible vacancy, and incompatible invites are stopped.
+- If any current party role is unavailable, the add-on keeps the candidate's
+  advertised role wording instead of guessing the party composition.
 - The invite follow-up whisper can be disabled in settings without disabling
   the separate Quick Whisper button.
 - A role-order control can put Tanks, Healers or DPS first while keeping every
