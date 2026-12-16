@@ -456,6 +456,9 @@ function MFO:ManualRecalculate()
   if not self:IsPurchasePending() then
     self.purchaseCycle = 1
     self.activeBatchSize = 1
+    self.availabilityBatchSize = 1
+    self.liveMaterialAvailability = {}
+    self.materialAvailabilityApproval = nil
     self.purchaseSignature = nil
   end
   local before = self:RecommendationSignature(self.selected)
@@ -550,6 +553,13 @@ end
 
 function MFO:UpdatePurchaseButton()
   if not self.purchaseButton then return end
+  if self.materialPreflight then
+    for _, button in ipairs(self.batchButtons or {}) do button:Hide() end
+    self.purchaseButton:SetText("Checking live supply: " .. self:ItemName(self.materialPreflight.itemID)
+      .. " x" .. self.materialPreflight.required)
+    self.purchaseButton:Disable()
+    return
+  end
   if self:IsPurchasePending() then
     for _, button in ipairs(self.batchButtons or {}) do button:Hide() end
     local purchase = self.GetPendingPurchase and self:GetPendingPurchase() or nil
@@ -621,9 +631,62 @@ function MFO:BuyBatchPurchase(batchSize)
   if self:IsPurchasePending() or not self.selected then return false end
   batchSize = math.floor(tonumber(batchSize) or 0)
   if batchSize < 5 or batchSize > self:BestBatchSize(self.selected) or batchSize % 5 ~= 0 then return false end
+  self.availabilityBatchSize = batchSize
   self.activeBatchSize = batchSize
   self.purchaseCycle = 1
+  self:Refresh(true)
   return self:BuyNextPurchase()
+end
+
+function MFO:MaterialAvailabilitySignature(result, batchSize)
+  if not result or not result.crate or not result.bundle then return nil end
+  return table.concat({result.crate.id, result.bundle.itemID, batchSize}, ":")
+end
+
+function MFO:EnsureMaterialAvailability(result, batchSize)
+  if self.db.mode ~= "all" or not result or not result.bundle then return true end
+  local signature = self:MaterialAvailabilitySignature(result, batchSize)
+  if self.materialAvailabilityApproval == signature then return true end
+  local itemID = result.bundle.itemID
+  local required = result.bundle.needed * batchSize
+  self.materialPreflight = {
+    signature = signature,
+    itemID = itemID,
+    required = required,
+    batchSize = batchSize,
+  }
+  self:UpdatePurchaseButton()
+  local started = self:SearchItem(itemID, required, self:ItemName(itemID), function(available)
+    MFO:HandleMaterialAvailability(signature, available)
+  end)
+  if not started then
+    self.materialPreflight = nil
+    self:UpdatePurchaseButton()
+  end
+  return false
+end
+
+function MFO:HandleMaterialAvailability(signature, available)
+  local check = self.materialPreflight
+  if not check or check.signature ~= signature then return end
+  self.materialPreflight = nil
+  self.liveMaterialAvailability = self.liveMaterialAvailability or {}
+  self.liveMaterialAvailability[check.itemID] = math.max(0, tonumber(available) or 0)
+  if available < check.required then
+    self.materialAvailabilityApproval = nil
+    self.availabilityBatchSize = check.batchSize
+    self.purchaseCycle = 1
+    self.purchaseSignature = nil
+    self:Refresh(true)
+    self:Print(self:ItemName(check.itemID) .. " has only " .. available .. " available; "
+      .. check.required .. " are required. No crate was purchased. Recommendation refreshed.")
+    self:UpdatePurchaseButton()
+    return
+  end
+  self.materialAvailabilityApproval = signature
+  self.activeBatchSize = check.batchSize
+  self.purchaseCycle = 1
+  self:BuyNextPurchase()
 end
 
 function MFO:BuyNextPurchase()
@@ -635,37 +698,45 @@ function MFO:BuyNextPurchase()
     return false
   end
   if not result then return false end
-  local current = self:EvaluateCrate(result.crate, self.db.mode)
-  if not current then self:Refresh(); return false end
-  local changed = math.abs(current.totalCost - result.totalCost) / math.max(1, result.totalCost) * 100
-  if changed >= self.db.materialChangePercent then
-    self.purchaseCycle = 1
-    self.activeBatchSize = 1
-    self.purchaseSignature = nil
-    self.selected = current
-    self:Refresh()
-    self:Print(string.format("Price changed by %.1f%%. Recommendation refreshed; click again to continue.", changed))
-    return false
-  end
   local steps = self:CurrentPurchaseSteps()
   local index = self.purchaseCycle or 1
   local kind = steps[index] or steps[1]
+  local lockedMaterialStep = self.db.mode == "all" and kind == "materials" and index > 1
+  local current = result
+  if not lockedMaterialStep then
+    current = self:EvaluateCrate(result.crate, self.db.mode)
+    if not current then self:Refresh(); return false end
+    local changed = math.abs(current.totalCost - result.totalCost) / math.max(1, result.totalCost) * 100
+    if changed >= self.db.materialChangePercent then
+      self.purchaseCycle = 1
+      self.activeBatchSize = 1
+      self.purchaseSignature = nil
+      self.selected = current
+      self:Refresh()
+      self:Print(string.format("Price changed by %.1f%%. Recommendation refreshed; click again to continue.", changed))
+      return false
+    end
+  end
   local batchSize = math.max(1, self.activeBatchSize or 1)
   local itemID, count, expectedTotal, searchName
   if kind == "crate" then
+    if not self:EnsureMaterialAvailability(current, batchSize) then return false end
     itemID, count = current.crate.id, batchSize
     expectedTotal = current.cratePrice * count
     searchName = "Waylaid Crate: " .. current.crate.name
   else
     itemID = current.bundle.itemID
     count = self.db.mode == "all" and (current.bundle.needed * batchSize) or current.bundle.missing
-    expectedTotal = current.bundle.unitPrice * count
+    local liveUnitPrice = self:GetPrice(itemID) or current.bundle.unitPrice
+    expectedTotal = liveUnitPrice * count
     if count <= 0 then
       self:Print("You already own the required materials.")
       return false
     end
   end
-  return self:BeginNativePurchase(itemID, count, expectedTotal, kind, searchName)
+  local started = self:BeginNativePurchase(itemID, count, expectedTotal, kind, searchName)
+  if started and kind == "crate" then self.materialAvailabilityApproval = nil end
+  return started
 end
 
 function MFO:BuyNextWritPurchase()
@@ -741,6 +812,8 @@ function MFO:OnOptimizerPurchaseSucceeded(kind)
     end
     self.purchaseCycle = 1
     self.activeBatchSize = 1
+    self.availabilityBatchSize = 1
+    self.materialAvailabilityApproval = nil
     self.purchaseSignature = nil
     self:Refresh(true)
   end

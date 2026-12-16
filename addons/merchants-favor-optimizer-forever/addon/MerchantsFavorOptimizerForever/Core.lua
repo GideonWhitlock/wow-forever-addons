@@ -213,7 +213,11 @@ function MFO:EvaluateCrate(crate, mode)
     local itemID, needed = bundle[1], bundle[2]
     local price = self:GetPrice(itemID)
     local bags, total = self:GetOwned(itemID)
-    if price then
+    local batchSize = mode == "all" and math.max(1, self.availabilityBatchSize or 1) or 1
+    local requiredFromAH = mode == "materials" and math.max(0, needed - total) or needed * batchSize
+    local knownAvailable = self.liveMaterialAvailability and self.liveMaterialAvailability[itemID]
+    local enoughKnownSupply = knownAvailable == nil or knownAvailable >= requiredFromAH
+    if price and enoughKnownSupply then
       local candidate = {
         itemID = itemID, needed = needed, unitPrice = price,
         bags = bags, total = total, fullCost = price * needed,

@@ -47,10 +47,31 @@ end
 local nativeWanted
 local nativeBuyHooked = false
 local pendingPurchase
+local lastCommoditySuccessAt = 0
+
+local function nativeSearchFailed(wanted)
+  if nativeWanted ~= wanted then return end
+  nativeWanted = nil
+  if wanted.availabilityCallback then
+    C_Timer.After(0, function() wanted.availabilityCallback(0) end)
+    return
+  end
+  local purchase = pendingPurchase
+  if purchase and purchase.itemID == wanted.itemID and purchase.state == "searching" then
+    purchase.state = "itemdata_ready"
+    MFO:Print("WoW did not open the exact Auction House result. Nothing was purchased; press Open to try this item again.")
+    if MFO.UpdatePurchaseButton then MFO:UpdatePurchaseButton() end
+  end
+end
 
 local function scheduleNativeWantedRetry()
   local wanted = nativeWanted
   if not wanted or wanted.retryScheduled then return end
+  wanted.retryCount = (wanted.retryCount or 0) + 1
+  if wanted.retryCount > 30 then
+    nativeSearchFailed(wanted)
+    return
+  end
   wanted.retryScheduled = true
   C_Timer.After(0.10, function()
     if nativeWanted ~= wanted then return end
@@ -162,6 +183,13 @@ function MFO:OpenNativeWanted()
       end
       local name = info.itemName
       if name and string.lower(name) == string.lower(nativeWanted.name) then
+        if nativeWanted.availabilityCallback then
+          local callback = nativeWanted.availabilityCallback
+          local available = tonumber(result.totalQuantity) or 0
+          nativeWanted = nil
+          C_Timer.After(0, function() callback(available) end)
+          return
+        end
         local opened = pcall(AuctionHouseFrame.SelectBrowseResult, AuctionHouseFrame, result)
         if not opened then
           scheduleNativeWantedRetry()
@@ -169,6 +197,12 @@ function MFO:OpenNativeWanted()
         end
         nativeWanted.open = false
         local itemID = itemKey.itemID
+        local purchase = pendingPurchase
+        if purchase and purchase.itemID == itemID and purchase.state == "searching" then
+          purchase.state = "awaiting_native_buy"
+          purchase.openedAt = GetTime and GetTime() or 0
+          if self.UpdatePurchaseButton then self:UpdatePurchaseButton() end
+        end
         C_Timer.After(0.08, function()
           MFO:SetNativeBuyQuantity(itemID)
         end)
@@ -176,9 +210,10 @@ function MFO:OpenNativeWanted()
       end
     end
   end
+  scheduleNativeWantedRetry()
 end
 
-function MFO:SearchItem(itemID, quantity, searchName)
+function MFO:SearchItem(itemID, quantity, searchName, availabilityCallback)
   if not ((AuctionHouseFrame and AuctionHouseFrame:IsShown()) or
       (AuctionFrame and AuctionFrame:IsShown())) then
     self:Print("Open the Auction House first.")
@@ -190,7 +225,10 @@ function MFO:SearchItem(itemID, quantity, searchName)
     self:Print("Waiting for item data; try again in a moment.")
     return false
   end
-  nativeWanted = { itemID = itemID, name = itemName, quantity = quantity or 1, open = true }
+  nativeWanted = {
+    itemID = itemID, name = itemName, quantity = quantity or 1, open = true,
+    availabilityCallback = availabilityCallback,
+  }
   if AuctionHouseFrame and AuctionHouseFrame:IsShown() and AuctionHouseFrame.SearchBar then
     self:HookNativeBuyFrame()
     if AuctionHouseFrame.SetDisplayMode and AuctionHouseFrameDisplayMode then
@@ -219,7 +257,7 @@ function MFO:SearchItem(itemID, quantity, searchName)
 end
 
 function MFO:IsPurchasePending()
-  return pendingPurchase ~= nil
+  return pendingPurchase ~= nil or self.materialPreflight ~= nil
 end
 
 function MFO:GetPendingPurchase()
@@ -258,11 +296,14 @@ function MFO:BeginNativePurchase(itemID, quantity, expectedTotal, kind, searchNa
     self:RequestItemName(itemID)
     return true
   end
+  local modernSearch = AuctionHouseFrame and AuctionHouseFrame:IsShown()
+    and AuctionHouseFrame.SearchBar
+  pendingPurchase.state = modernSearch and "searching" or "opening"
   if not self:SearchItem(itemID, quantity, resolvedName) then
     self:ClearPendingPurchase()
     return false
   end
-  pendingPurchase.state = "awaiting_native_buy"
+  if not modernSearch then pendingPurchase.state = "awaiting_native_buy" end
   if self.UpdatePurchaseButton then self:UpdatePurchaseButton() end
   return true
 end
@@ -287,6 +328,8 @@ end
 
 function MFO:CancelPendingPurchase()
   nativeWanted = nil
+  self.materialPreflight = nil
+  self.materialAvailabilityApproval = nil
   self:ClearPendingPurchase()
   self.purchaseCycle = 1
   self.activeBatchSize = 1
@@ -301,11 +344,14 @@ function MFO:ConfirmPendingPurchase()
   end
   purchase.state = "opening"
   if self.UpdatePurchaseButton then self:UpdatePurchaseButton() end
+  local modernSearch = AuctionHouseFrame and AuctionHouseFrame:IsShown()
+    and AuctionHouseFrame.SearchBar
+  purchase.state = modernSearch and "searching" or "opening"
   if not self:SearchItem(purchase.itemID, purchase.quantity, purchase.searchName) then
     self:ClearPendingPurchase()
     return false
   end
-  purchase.state = "awaiting_native_buy"
+  if not modernSearch then purchase.state = "awaiting_native_buy" end
   if self.UpdatePurchaseButton then self:UpdatePurchaseButton() end
   return true
 end
@@ -313,7 +359,12 @@ end
 function MFO:HandlePurchaseEvent(event, ...)
   local purchase = pendingPurchase
   if not purchase then return end
+  if purchase.state ~= "awaiting_native_buy" then return end
   if event == "COMMODITY_PURCHASE_SUCCEEDED" then
+    local now = GetTime and GetTime() or 0
+    if purchase.openedAt and now > 0 and now - purchase.openedAt < 0.35 then return end
+    if lastCommoditySuccessAt > 0 and now > 0 and now - lastCommoditySuccessAt < 0.75 then return end
+    lastCommoditySuccessAt = now
     local kind = purchase.kind
     self:ClearPendingPurchase()
     if self.OnOptimizerPurchaseSucceeded then self:OnOptimizerPurchaseSucceeded(kind) end

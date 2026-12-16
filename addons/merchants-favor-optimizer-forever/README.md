@@ -21,6 +21,9 @@ An Auction House companion for World of Warcraft: Forever that ranks Waylaid Cra
 - Uses Auctionator for prices, then presents one sequential guidance button that opens the exact item and quantity in WoW's native Buy page.
 - You complete each purchase with WoW's own Buy button; after WoW confirms success, the optimiser advances from the crate to its matching material bundle.
 - Advances from the crate to its required materials only after the preceding purchase succeeds.
+- Keeps the material step selected until its exact Buy page opens and WoW confirms that material purchase; a failed search remains available to retry.
+- Locks the chosen material and batch quantity after the crates are bought, so a price refresh cannot switch the unfinished bundle to a different crate.
+- Checks the current Auction House supply for the full material quantity before opening a crate purchase; unavailable materials are skipped and no crate is bought.
 - Never invokes WoW's protected purchase functions or attempts to press the native Buy button for you.
 - Provides a compact movable Waylaid Crate Filler button that works away from the Auction House and is toggled with `/mfo fill`.
 - Counts all equipped/reagent bags and split material stacks directly; when WoW requires one sufficient stack, the first click combines it and following clicks fill crates.

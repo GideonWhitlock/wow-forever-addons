@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.16 — 2026-12-16
+
+- Keeps a crate-material purchase in the searching state until WoW actually opens the exact native Buy page.
+- Prevents a delayed or duplicate crate success signal from being mistaken for the following material purchase.
+- If WoW cannot open the material result, the optimiser remains on that material and exposes an **Open** retry instead of advancing the bundle.
+- Once a crate batch is purchased, locks that crate's chosen material and multiplied quantity instead of re-ranking the recommendation when prices refresh between the two steps.
+- Before buying any crate batch, performs an exact live Auction House supply check for its full material quantity.
+- If live supply is insufficient or absent, buys no crates, excludes that material for the requested batch size, and refreshes to the next viable recommendation.
+
 ## 0.1.15 — 2026-12-16
 
 - Waits for Blizzard's Auction House item-key information before selecting an exact writ or requested item, preventing `SelectBrowseResult` from indexing a missing `itemKeyInfo`.
