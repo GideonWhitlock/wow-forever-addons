@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.15 — 2026-12-16
+
+- Waits for Blizzard's Auction House item-key information before selecting an exact writ or requested item, preventing `SelectBrowseResult` from indexing a missing `itemKeyInfo`.
+- Keeps the pending Auction House step intact and retries safely if Blizzard's item data is still loading instead of abandoning or prematurely completing the selection.
+- After a writ purchase is detected, immediately opens the writ's missing requested item; if the automatic handoff cannot open, the requested-item button remains available for a manual retry.
+
 ## 0.1.14 — 2026-12-11
 
 - Updated all 150 Craftsman's Writs for Blizzard's December 10 hotfix: writ quests are now one-time completions rather than daily quests.
