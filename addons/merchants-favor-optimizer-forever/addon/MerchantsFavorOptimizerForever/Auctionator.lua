@@ -48,6 +48,17 @@ local nativeWanted
 local nativeBuyHooked = false
 local pendingPurchase
 
+local function scheduleNativeWantedRetry()
+  local wanted = nativeWanted
+  if not wanted or wanted.retryScheduled then return end
+  wanted.retryScheduled = true
+  C_Timer.After(0.10, function()
+    if nativeWanted ~= wanted then return end
+    wanted.retryScheduled = false
+    MFO:OpenNativeWanted()
+  end)
+end
+
 local function resetModernFilters(ah)
   local bar = ah and ah.SearchBar
   if not bar then return end
@@ -92,6 +103,7 @@ function MFO:RestorePendingQuantity(itemID)
   local purchase = pendingPurchase
   if not purchase or purchase.itemID ~= itemID then return end
   nativeWanted = nativeWanted or {}
+  nativeWanted.itemID = itemID
   nativeWanted.name = purchase.searchName or self:ItemName(itemID)
   nativeWanted.quantity = purchase.quantity
   nativeWanted.open = false
@@ -140,17 +152,28 @@ end
 function MFO:OpenNativeWanted()
   if not (nativeWanted and nativeWanted.open and AuctionHouseFrame and
       AuctionHouseFrame.SelectBrowseResult and C_AuctionHouse) then return end
-  for _, result in ipairs(C_AuctionHouse.GetBrowseResults()) do
-    local info = C_AuctionHouse.GetItemKeyInfo(result.itemKey)
-    local name = info and info.itemName or self:ItemName(result.itemKey.itemID)
-    if name and string.lower(name) == string.lower(nativeWanted.name) then
-      nativeWanted.open = false
-      AuctionHouseFrame:SelectBrowseResult(result)
-      local itemID = result.itemKey.itemID
-      C_Timer.After(0.08, function()
-        MFO:SetNativeBuyQuantity(itemID)
-      end)
-      return
+  for _, result in ipairs(C_AuctionHouse.GetBrowseResults() or {}) do
+    local itemKey = result and result.itemKey
+    if itemKey and (not nativeWanted.itemID or itemKey.itemID == nativeWanted.itemID) then
+      local info = C_AuctionHouse.GetItemKeyInfo(itemKey)
+      if not info or not info.itemName then
+        scheduleNativeWantedRetry()
+        return
+      end
+      local name = info.itemName
+      if name and string.lower(name) == string.lower(nativeWanted.name) then
+        local opened = pcall(AuctionHouseFrame.SelectBrowseResult, AuctionHouseFrame, result)
+        if not opened then
+          scheduleNativeWantedRetry()
+          return
+        end
+        nativeWanted.open = false
+        local itemID = itemKey.itemID
+        C_Timer.After(0.08, function()
+          MFO:SetNativeBuyQuantity(itemID)
+        end)
+        return
+      end
     end
   end
 end
@@ -167,7 +190,7 @@ function MFO:SearchItem(itemID, quantity, searchName)
     self:Print("Waiting for item data; try again in a moment.")
     return false
   end
-  nativeWanted = { name = itemName, quantity = quantity or 1, open = true }
+  nativeWanted = { itemID = itemID, name = itemName, quantity = quantity or 1, open = true }
   if AuctionHouseFrame and AuctionHouseFrame:IsShown() and AuctionHouseFrame.SearchBar then
     self:HookNativeBuyFrame()
     if AuctionHouseFrame.SetDisplayMode and AuctionHouseFrameDisplayMode then

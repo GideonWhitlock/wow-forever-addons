@@ -716,6 +716,12 @@ function MFO:OnOptimizerPurchaseSucceeded(kind)
     self:MarkWritPurchased(self.selected.writ)
     self.purchaseCycle = 2
     self:UpdatePurchaseButton()
+    C_Timer.After(0.20, function()
+      if MFO.db.view == "writs" and MFO.purchaseCycle == 2 and
+          not MFO:IsPurchasePending() then
+        MFO:BuyNextWritPurchase()
+      end
+    end)
     return
   elseif kind == "writ_item" then
     self.purchaseCycle = 1
