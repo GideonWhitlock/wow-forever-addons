@@ -2,7 +2,7 @@
 
 **Repository identifier:** `minimap-button-forever`  
 **Issue label:** `addon:minimap-button-forever`  
-**Current public release:** 1.0.30
+**Current public release:** 1.0.31
 **Game flavour:** WoW: Forever 1.60.1, interface 16001
 
 Minimap Button: Forever gathers eligible add-on minimap buttons into one movable,
@@ -14,7 +14,8 @@ It is deliberately limited to buttons created by installed add-ons. Blizzard
 controls, protected buttons, quest markers, resource nodes and other map-location
 pins remain untouched.
 
-Version 1.0.30 adds optional saved manual ordering with safe Up and Down controls.
+Version 1.0.31 prevents protected or forbidden frames from aborting recursive
+minimap-button discovery. Version 1.0.30 adds optional saved manual ordering with safe Up and Down controls.
 Automatic alphabetical ordering remains the default; newly discovered icons append
 to a custom order and temporarily unavailable icons retain their saved positions.
 Version 1.0.29 preserves the saturation state controlled by each collected

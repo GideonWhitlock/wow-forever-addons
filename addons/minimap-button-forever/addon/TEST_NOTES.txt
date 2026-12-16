@@ -1,5 +1,12 @@
 MINIMAP BUTTON FOREVER - LIVE TEST CHECKLIST
 
+VERSION 1.0.31 FORBIDDEN-FRAME SCAN CHECK
+==========================================
+
+1. Open the minimap after login and run `/mbf rescan`.
+2. Confirm the collected-icon bar still populates normally.
+3. Confirm no GetChildren forbidden-object error is recorded.
+
 VERSION 1.0.30 OPTIONAL MANUAL-ORDER CHECK
 ============================================
 

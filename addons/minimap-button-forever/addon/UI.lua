@@ -435,8 +435,14 @@ function F.ScanButtons(report)
     local added, seen = 0, {}
     local children = {}
     local function addChildren(frame, depth)
-        if not frame or not frame.GetChildren or depth > 6 then return end
-        for _, child in ipairs({frame:GetChildren()}) do
+        if not frame or depth > 6 then return end
+        if frame.IsForbidden and frame:IsForbidden() then return end
+        if not frame.GetChildren then return end
+        local ok, frameChildren = pcall(function()
+            return {frame:GetChildren()}
+        end)
+        if not ok then return end
+        for _, child in ipairs(frameChildren) do
             if not seen[child] then
                 seen[child] = true
                 children[#children + 1] = child
@@ -448,7 +454,10 @@ function F.ScanButtons(report)
     local minimapParent = Minimap:GetParent()
     addChildren(minimapParent, 0)
     if UIParent and UIParent.GetChildren then
-        for _, child in ipairs({UIParent:GetChildren()}) do
+        local ok, rootChildren = pcall(function()
+            return {UIParent:GetChildren()}
+        end)
+        for _, child in ipairs(ok and rootChildren or {}) do
             if not seen[child] then
                 seen[child] = true
                 children[#children + 1] = child

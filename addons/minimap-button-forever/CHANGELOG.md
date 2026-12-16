@@ -1,5 +1,10 @@
 # Changelog — Minimap Button: Forever
 
+## 1.0.31 — 2026-12-16
+
+- Skips forbidden frames while recursively discovering minimap buttons.
+- Contains blocked `GetChildren()` calls so one protected frame cannot abort a scan.
+
 ## 1.0.30 — 2026-12-12
 
 - Added optional saved manual ordering for collected icons.

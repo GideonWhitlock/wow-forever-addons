@@ -1,3 +1,7 @@
+1.0.31 - 2026-12-16
+- Skip forbidden frames during recursive minimap-button discovery.
+- Contain blocked GetChildren calls so scanning can continue safely.
+
 1.0.30 - 2026-12-12
 - Adds optional per-character manual ordering for collected add-on icons.
 - Adds an Arrange icon order window with safe Up and Down controls; automatic
