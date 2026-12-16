@@ -231,6 +231,10 @@ function Misspelled:OnInitialize()
 		MisspelledForeverDB.ShowMinimapButton = true
 	end
 
+	if MisspelledForeverDB.HideCaretOverlay == nil then
+		MisspelledForeverDB.HideCaretOverlay = false
+	end
+
 	if MisspelledForeverDB.MinimapAngle == nil then
 		MisspelledForeverDB.MinimapAngle = 220
 	end
@@ -416,15 +420,21 @@ function Misspelled:ObserveEditBoxes(elapsed)
 			-- visual-only fallback in sync from this separate observer. Reading the
 			-- cursor/focus state here does not replace or hook any edit-box script and
 			-- never writes text, selection, scrolling, focus or cursor position.
-			local cursorPosition = editbox.GetCursorPosition and editbox:GetCursorPosition() or nil
-			local hasFocus = not editbox.HasFocus or editbox:HasFocus()
-			local visualState = tostring(cursorPosition) .. ":" .. tostring(#text) .. ":"
-				.. tostring(editbox:GetWidth()) .. ":" .. tostring(hasFocus)
-			local caret = editbox.MisspelledVisibleCaret
-			if self.ObservedEditBoxVisualState[editbox] ~= visualState
-				or (hasFocus and (not caret or not caret:IsShown())) then
-				self.ObservedEditBoxVisualState[editbox] = visualState
-				self:UpdateVisualCaret(editbox)
+			if MisspelledForeverDB and MisspelledForeverDB.HideCaretOverlay then
+				if editbox.MisspelledCaretFrame then
+					editbox.MisspelledCaretFrame:Hide()
+				end
+			else
+				local cursorPosition = editbox.GetCursorPosition and editbox:GetCursorPosition() or nil
+				local hasFocus = not editbox.HasFocus or editbox:HasFocus()
+				local visualState = tostring(cursorPosition) .. ":" .. tostring(#text) .. ":"
+					.. tostring(editbox:GetWidth()) .. ":" .. tostring(hasFocus)
+				local caret = editbox.MisspelledVisibleCaret
+				if self.ObservedEditBoxVisualState[editbox] ~= visualState
+					or (hasFocus and (not caret or not caret:IsShown())) then
+					self.ObservedEditBoxVisualState[editbox] = visualState
+					self:UpdateVisualCaret(editbox)
+				end
 			end
 		elseif editbox.MisspelledCaretFrame then
 			editbox.MisspelledCaretFrame:Hide()
@@ -479,6 +489,13 @@ local function GetVisibleCaret(editbox, fontSize)
 end
 
 function Misspelled:UpdateVisualCaret(editbox)
+	if MisspelledForeverDB and MisspelledForeverDB.HideCaretOverlay then
+		if editbox.MisspelledCaretFrame then
+			editbox.MisspelledCaretFrame:Hide()
+		end
+		return
+	end
+
 	local hasFocus = not editbox.HasFocus or editbox:HasFocus()
 	if not editbox.IsShown or not editbox:IsShown() or not hasFocus then
 		if editbox.MisspelledCaretFrame then
@@ -526,6 +543,16 @@ function Misspelled:UpdateVisualCaret(editbox)
 	caret:SetPoint("LEFT", editbox, "LEFT", caretX, 0)
 	frame:Show()
 	caret:Show()
+end
+
+function Misspelled:RefreshVisualCarets()
+	if not self.ObservedEditBoxes then
+		return
+	end
+	for editbox in pairs(self.ObservedEditBoxes) do
+		self.ObservedEditBoxVisualState[editbox] = nil
+		self:UpdateVisualCaret(editbox)
+	end
 end
 
 local function GetMatchingUnderline(editbox, index)
@@ -1969,6 +1996,26 @@ function Misspelled:CreateInterfaceOptions()
 	end)
 
 	RefreshHighlightControls()
+
+	local cfgHideCaret = CreateFrame("CHECKBUTTON", "MisspelledForever_cfgHideCaret", cfgFrame, "InterfaceOptionsCheckButtonTemplate")
+	cfgHideCaret:SetPoint("TOPLEFT", 280, -170)
+	MisspelledForever_cfgHideCaretText:SetText("Hide Misspelled caret overlay")
+	cfgHideCaret:SetChecked(MisspelledForeverDB.HideCaretOverlay)
+	cfgHideCaret:SetScript("OnClick", function(self)
+		if self:GetChecked() then
+			PlaySound(856) -- SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON
+		else
+			PlaySound(857) -- SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF
+		end
+		MisspelledForeverDB.HideCaretOverlay = self:GetChecked() and true or false
+		Misspelled:RefreshVisualCarets()
+	end)
+
+	local cfgHideCaretHelp = cfgFrame:CreateFontString("OVERLAY", nil, "GameFontNormalSmall")
+	cfgHideCaretHelp:SetPoint("TOPLEFT", 305, -194)
+	cfgHideCaretHelp:SetWidth(260)
+	cfgHideCaretHelp:SetJustifyH("LEFT")
+	cfgHideCaretHelp:SetText("Use WoW's own chat cursor without Misspelled's fallback vertical bar.")
 
 	local cfgFrameReloadTip = cfgFrame:CreateFontString("OVERLAY", nil, "GameFontNormal")
 	cfgFrameReloadTip:SetPoint("TOPLEFT", 20, -310)

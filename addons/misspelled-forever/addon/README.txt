@@ -1,6 +1,6 @@
 MISSPELLED: FOREVER
 
-Version 1.1.21
+Version 1.1.24
 
 Misspelled: Forever checks the words you type into World of Warcraft chat.
 When completed words are not in the selected dictionary, those words receive a
@@ -21,6 +21,7 @@ FEATURES
 - Long drafts keep spelling and right-click support while hiding overlays that cannot be positioned safely.
 - Personal dictionary with add and remove controls.
 - Accessible misspelling-highlight colour setting with WoW's colour palette, optional hex input, preview and reset.
+- Optional setting to hide Misspelled's fallback caret overlay and use only WoW's native chat cursor.
 - Automatic dictionary choice from the game locale.
 - English (UK), English (US), French, German, Italian, Russian and Spanish.
 - Friend and guild-member names are accepted automatically when available.

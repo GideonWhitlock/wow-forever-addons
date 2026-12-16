@@ -1,5 +1,13 @@
 MISSPELLED: FOREVER - LIVE TEST CHECKLIST
 
+Version 1.1.24 adds Settings > AddOns > Misspelled: Forever > "Hide
+Misspelled caret overlay". It is off by default. With the option off, confirm
+the fallback vertical bar behaves as in 1.1.23. Turn the option on while chat is
+open and confirm the fallback disappears immediately; spelling underlines,
+right-click corrections, typing, selection and WoW's native cursor must continue
+to work. Turn it off again and confirm the fallback returns at the end of the
+draft without a reload.
+
 Version 1.1.23 keeps the fallback caret at the end of the draft only. Type a
 sentence, then hold Left to move back through it. Confirm there is exactly one
 caret at every position and no second bar follows on its right. Return to the

@@ -2,6 +2,13 @@
 
 This file records public release versions and verified changes only.
 
+## 1.1.24 — 2026-12-16
+
+- Adds an optional setting that hides Misspelled's fallback caret overlay for
+  players who prefer to use only WoW's native chat cursor.
+- Keeps the overlay visible by default and applies changes immediately without
+  altering chat text, focus, selection, scrolling or cursor position.
+
 ## 1.1.23 — 2026-12-02
 
 - Prevents a duplicate cursor when Forever restores its native caret while the

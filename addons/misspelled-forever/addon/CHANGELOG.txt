@@ -1,3 +1,12 @@
+Misspelled: Forever 1.1.24
+
+- Adds an optional "Hide Misspelled caret overlay" setting for players who want
+  to use only WoW's native chat cursor.
+- Keeps the fallback caret enabled by default so existing installations retain
+  their current behaviour.
+- Applies the setting immediately without changing chat text, focus, selection,
+  scrolling or cursor position.
+
 Misspelled: Forever 1.1.23
 
 - Prevents a duplicate cursor when Forever restores its native caret while the
