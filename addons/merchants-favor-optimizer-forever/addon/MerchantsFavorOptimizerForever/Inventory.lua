@@ -55,6 +55,17 @@ function MFO:GetBagItemCounts()
   return self:GetBagItemSnapshot()
 end
 
+function MFO:GetItemMaxStack(itemID)
+  local maxStack
+  if C_Item and C_Item.GetItemInfo then
+    maxStack = select(8, C_Item.GetItemInfo(itemID))
+  elseif GetItemInfo then
+    maxStack = select(8, GetItemInfo(itemID))
+  end
+  maxStack = tonumber(maxStack)
+  return maxStack and maxStack > 0 and maxStack or nil
+end
+
 function MFO:FindReadyCrate(preferredID)
   local counts, slotsByItem = self:GetBagItemSnapshot()
   local function readyFor(crate)
@@ -67,9 +78,16 @@ function MFO:FindReadyCrate(preferredID)
       fillable = fillable + bundleReady
       if bundleReady > 0 and not selectedBundle then
         selectedBundle = bundle
+        local firstUnlockedSlot
         for _, materialSlot in ipairs(slotsByItem[bundle[1]] or {}) do
-          if not materialSlot.locked and materialSlot.count >= bundle[2] then selectedSlot = materialSlot break end
+          if not materialSlot.locked then
+            firstUnlockedSlot = firstUnlockedSlot or materialSlot
+            if materialSlot.count >= bundle[2] then selectedSlot = materialSlot break end
+          end
         end
+        -- Waylaid Crates consume the required total across the player's bags.
+        -- The material click only needs a valid unlocked stack to start that use.
+        selectedSlot = selectedSlot or firstUnlockedSlot
       end
     end
     fillable = math.min(crateBags, fillable)
@@ -96,7 +114,7 @@ end
 function MFO:ConsolidateMaterial(itemID, needed)
   if InCombatLockdown and InCombatLockdown() then return false, "Leave combat first." end
   if CursorHasItem and CursorHasItem() then return false, "Clear the item on your cursor first." end
-  local _, slotsByItem = self:GetBagItemSnapshot()
+  local counts, slotsByItem = self:GetBagItemSnapshot()
   local slots = slotsByItem[itemID] or {}
   table.sort(slots, function(a, b) return a.count > b.count end)
   local target
@@ -105,12 +123,8 @@ function MFO:ConsolidateMaterial(itemID, needed)
   if target.count >= needed then return true end
   local pickup = C_Container and C_Container.PickupContainerItem or PickupContainerItem
   if not pickup then return false, "WoW's bag-move function is unavailable." end
-  local maxStack = needed
-  if C_Item and C_Item.GetItemInfo then
-    maxStack = select(8, C_Item.GetItemInfo(itemID)) or needed
-  elseif GetItemInfo then
-    maxStack = select(8, GetItemInfo(itemID)) or needed
-  end
+  local maxStack = self:GetItemMaxStack(itemID) or needed
+  if (counts[itemID] or 0) >= needed then return true end
   for _, source in ipairs(slots) do
     if source ~= target and not source.locked and target.count < needed then
       pickup(source.bag, source.slot)

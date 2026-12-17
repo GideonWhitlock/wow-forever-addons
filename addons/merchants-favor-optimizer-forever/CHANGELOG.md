@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.17 — 2026-12-17
+
+- Fixed the compact crate filler rejecting valid material totals when a crate requires more items than can fit in one native stack.
+- The filler now lets WoW consume qualifying materials across multiple full stacks, while retaining consolidation for genuinely mergeable split stacks.
+
 ## 0.1.16 — 2026-12-16
 
 - Keeps a crate-material purchase in the searching state until WoW actually opens the exact native Buy page.

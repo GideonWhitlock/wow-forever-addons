@@ -26,7 +26,7 @@ An Auction House companion for World of Warcraft: Forever that ranks Waylaid Cra
 - Checks the current Auction House supply for the full material quantity before opening a crate purchase; unavailable materials are skipped and no crate is bought.
 - Never invokes WoW's protected purchase functions or attempts to press the native Buy button for you.
 - Provides a compact movable Waylaid Crate Filler button that works away from the Auction House and is toggled with `/mfo fill`.
-- Counts all equipped/reagent bags and split material stacks directly; when WoW requires one sufficient stack, the first click combines it and following clicks fill crates.
+- Counts all equipped/reagent bags and split material stacks directly, allowing WoW to consume a crate requirement across multiple material stacks.
 - Automatically appears when filling or consolidation is available and hides after the final ready crate is handled.
 - At Marcy Baker or Dokimi, automatically accepts and hands in only the eight verified sealed-crate quests and refreshes the quartermaster after each reward. Forever closes the interaction after duplicate copies of the same Expert repeatable quest, so each additional identical Expert crate requires another deliberate NPC interaction.
 
