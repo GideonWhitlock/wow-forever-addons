@@ -1,5 +1,13 @@
 MINIMAP BUTTON FOREVER - LIVE TEST CHECKLIST
 
+VERSION 1.0.32 NON-TEXT BUTTON-NAME CHECK
+============================================
+
+1. Enable Damage Meter and Minimap Button: Forever, then run `/mbf rescan`.
+2. Confirm the Damage Meter session-window button does not produce a Core.lua
+   button-name error or repeated stutter.
+3. Confirm normal named minimap buttons are still collected.
+
 VERSION 1.0.31 FORBIDDEN-FRAME SCAN CHECK
 ==========================================
 

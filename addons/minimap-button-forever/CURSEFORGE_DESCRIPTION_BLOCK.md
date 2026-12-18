@@ -59,7 +59,7 @@ Designed specifically for **WoW: Forever 1.60.1**, interface **16001**. This pac
 
 Extract the `MinimapButtonForever` folder into the Forever client's `Interface/AddOns` directory. Restart the game after the first installation and enable **Minimap Button: Forever** in the character-selection AddOns list.
 
-Current release: **1.0.31**.
+Current release: **1.0.32**.
 
 ## Support and source
 

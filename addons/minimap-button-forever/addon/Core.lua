@@ -1,6 +1,6 @@
 local _, F = ...
 
-F.VERSION = "1.0.31"
+F.VERSION = "1.0.32"
 F.MIN_SIZE = 20
 F.MAX_SIZE = 64
 F.MIN_SPACING = 0
@@ -64,7 +64,13 @@ local blockedPatterns = {
 
 function F.IsMapLocationPin(button)
     if not button then return false end
-    local name = button.GetName and button:GetName()
+    local name
+    if type(button.GetName) == "function" then
+        name = button:GetName()
+        if type(name) ~= "string" then
+            name = nil
+        end
+    end
     if name then
         for _, pattern in ipairs(blockedPatterns) do
             if name:match(pattern) then return true end
@@ -424,7 +430,13 @@ function F.IsCollectable(button, includeExcluded)
     end
     if F.IsBlizzardMinimapControl(button) then return false end
     if not button.GetObjectType or button:GetObjectType() ~= "Button" then return false end
-    local name = button.GetName and button:GetName()
+    local name
+    if type(button.GetName) == "function" then
+        name = button:GetName()
+        if type(name) ~= "string" then
+            name = nil
+        end
+    end
     if name and (blockedNames[name] or name:match("^MinimapButtonForever")) then return false end
     if isIgnoredByButtonBag(name) then return false end
     if F.IsMapLocationPin(button) then return false end

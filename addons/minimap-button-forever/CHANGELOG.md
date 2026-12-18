@@ -1,5 +1,12 @@
 # Changelog — Minimap Button: Forever
 
+## 1.0.32 — 2026-12-18
+
+- Ignores non-text values returned as third-party button names rather than
+  applying string matching to them during collection scans.
+- Prevents the repeated scan error and game stutter reported with a Damage Meter
+  session-window button.
+
 ## 1.0.31 — 2026-12-16
 
 - Skips forbidden frames while recursively discovering minimap buttons.
