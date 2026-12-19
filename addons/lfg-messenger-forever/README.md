@@ -4,10 +4,11 @@ Looking for Group: Forever adds a single, deliberate contact button to World of
 Warcraft: Forever's Looking For Group browser. Select a listing and click once to
 whisper the leader with your class and chosen Group Finder role, for example:
 
-> Lvl 35 Warrior DPS here
+> Lvl 35 Warrior DPS here for Stratholme (Main Gate)
 
 The default message always includes your current level, including at the level
-cap, for example: `Lvl 60 Warrior DPS here`.
+cap, and identifies the selected activity, for example:
+`Lvl 60 Warrior DPS here for Stratholme (Main Gate)`.
 
 ## Features
 
@@ -18,7 +19,10 @@ cap, for example: `Lvl 60 Warrior DPS here`.
 - Includes the player's localized class name.
 - Automatically includes the player's current level in every default message,
   including at the level cap.
-- Editable message template with `{class}`, `{role}`, `{name}` and `{level}`.
+- Uses the activity selected at the top of the Group Finder when a listing
+  advertises several dungeons or entrances.
+- Editable message template with `{class}`, `{role}`, `{name}`, `{level}` and
+  `{activity}`.
 - Three-second duplicate-click protection for the same leader.
 - Right-click an individual player listing and choose **Suggest invite to party
   leader**. This uses WoW's native invite action: party members send the

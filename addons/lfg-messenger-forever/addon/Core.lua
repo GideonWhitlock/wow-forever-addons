@@ -2,11 +2,11 @@ local addonName, Q = ...
 
 Q.ADDON_NAME = addonName
 Q.TITLE = "Looking for Group: Forever"
-Q.VERSION = "1.0.12"
+Q.VERSION = "1.0.13"
 Q.BLIZZARD_ADDON = "Blizzard_GroupFinder_VanillaStyle"
 Q.ICON = "Interface\\Icons\\INV_Letter_15"
 Q.DEFAULTS = {
-    template = "{class} {role} here",
+    template = "{class} {role} here for {activity}",
     roleFilter = "ALL",
     inviteWhispers = true,
     minimap = { hidden = false, angle = 215 },
@@ -49,6 +49,9 @@ function Q.InitializeDB()
     end
     LFGQuickWhisperForeverDB = nil
     Q.db = merge(LFGMessengerForeverDB, Q.DEFAULTS)
+    if Q.db.template == "{class} {role} here" then
+        Q.db.template = Q.DEFAULTS.template
+    end
     if type(Q.db.template) ~= "string" or Q.db.template == "" then
         Q.db.template = Q.DEFAULTS.template
     end
@@ -129,6 +132,8 @@ function Q.BuildMessage(template)
         role = Q.GetRoleText(),
         name = type(playerName) == "string" and playerName or "",
         level = tostring(type(level) == "number" and level or ""),
+        activity = Q.GetSelectedActivityName and Q.GetSelectedActivityName()
+            or "your selected activity",
     }
     local message = template:gsub("{(%w+)}", function(key)
         return values[key] or ("{" .. key .. "}")
@@ -214,27 +219,31 @@ local function cleanActivityName(value)
     return value
 end
 
+function Q.GetSelectedActivityName()
+    local frame = _G.LFGBrowseFrame
+    local dropdown = frame and (frame.ActivityDropdown or frame.activityDropdown)
+    if not dropdown then return "your selected activity" end
+
+    local text
+    if type(dropdown.GetText) == "function" then
+        local ok, value = pcall(dropdown.GetText, dropdown)
+        if ok then text = value end
+    end
+    if not text and dropdown.Text and type(dropdown.Text.GetText) == "function" then
+        local ok, value = pcall(dropdown.Text.GetText, dropdown.Text)
+        if ok then text = value end
+    end
+    return cleanActivityName(text) or "your selected activity"
+end
+
 function Q.GetResultActivity(resultID, info)
     info = info or (C_LFGList and C_LFGList.GetSearchResultInfo
         and C_LFGList.GetSearchResultInfo(resultID))
 
     -- The browse dropdown identifies the activity the inviter is currently
     -- viewing. Prefer it when a player has queued for several activities.
-    local frame = _G.LFGBrowseFrame
-    local dropdown = frame and (frame.ActivityDropdown or frame.activityDropdown)
-    if dropdown then
-        local text
-        if type(dropdown.GetText) == "function" then
-            local ok, value = pcall(dropdown.GetText, dropdown)
-            if ok then text = value end
-        end
-        if not text and dropdown.Text and type(dropdown.Text.GetText) == "function" then
-            local ok, value = pcall(dropdown.Text.GetText, dropdown.Text)
-            if ok then text = value end
-        end
-        text = cleanActivityName(text)
-        if text then return text end
-    end
+    local selectedActivity = Q.GetSelectedActivityName()
+    if selectedActivity ~= "your selected activity" then return selectedActivity end
 
     if type(info) ~= "table" then return "your selected activity" end
     local activityID = info.activityID

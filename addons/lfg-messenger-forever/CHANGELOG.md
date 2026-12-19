@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.13 — 2026-12-18
+
+- Quick Whisper now includes the activity selected in the Group Finder, for
+  example: `Lvl 60 Hunter DPS here for Stratholme (Main Gate)`.
+- When a group is listed for several activities, the whisper uses the activity
+  currently selected at the top of the browse window rather than an ambiguous
+  activity from the listing.
+- Added `{activity}` to the editable whisper-template placeholders and migrated
+  the previous default template automatically.
+
 ## 1.0.12 — 2026-12-15
 
 - Direct invites now count the assigned roles already present in a five-person

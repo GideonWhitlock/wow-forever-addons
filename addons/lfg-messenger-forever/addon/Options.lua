@@ -67,7 +67,7 @@ function Q.CreateOptions()
     help:SetPoint("TOPLEFT", 30, -118)
     help:SetWidth(375)
     help:SetJustifyH("LEFT")
-    help:SetText("Available: {class}, {role}, {name}, {level}. Press Enter to save.")
+    help:SetText("Available: {class}, {role}, {name}, {level}, {activity}. Press Enter to save.")
     local preview = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     panel.preview = preview
     preview:SetPoint("TOPLEFT", 30, -151)
