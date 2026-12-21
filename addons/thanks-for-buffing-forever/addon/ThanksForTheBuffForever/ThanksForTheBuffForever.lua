@@ -9,6 +9,7 @@ local WORLD_ENTRY_BASELINE_DELAY_SECONDS = 2
 local POST_COMBAT_AURA_RETRY_SECONDS = 0.25
 local POST_COMBAT_AURA_RETRY_LIMIT = 20
 local RECENT_SPEAKER_SECONDS = 120
+local RECENT_GROUP_MEMBER_SECONDS = 30 * 60
 local DEFERRED_DELIVERY_TIMEOUT_SECONDS = 15 * 60
 local CHAT_LOCKDOWN_RETRY_SECONDS = 1
 local AURA_FALLBACK_LIFETIME_SECONDS = 30 * 60
@@ -53,6 +54,8 @@ local recentTargetedCasts = {}
 local sentCastTargetsByGUID = {}
 local pendingAnonymousAuraBySpellID = {}
 local recentSpeakerNamesByGUID = {}
+local recentGroupMembersByGUID = {}
+local recentGroupMembersByName = {}
 local seenAuraApplications = {}
 local knownHelpfulAuras = {}
 local auraSnapshotInitialized = false
@@ -750,6 +753,68 @@ local function SendWhisper(message, target)
     end
 end
 
+local function RememberRecentGroupMember(unit)
+    if not UnitExists then
+        return
+    end
+
+    local unitExists = UnitExists(unit)
+    if IsSecret(unitExists) or not unitExists then
+        return
+    end
+
+    local now = GetTime()
+    local unitGUID = UnitGUID and UnitGUID(unit)
+    if unitGUID and not IsSecret(unitGUID) then
+        recentGroupMembersByGUID[unitGUID] = now
+    end
+
+    if UnitFullName then
+        local name, realm = UnitFullName(unit)
+        if name and not IsSecret(name) and not IsSecret(realm) then
+            local targetName = GetWhisperTargetName(name, realm)
+            if targetName and targetName ~= "" then
+                recentGroupMembersByName[targetName] = now
+            end
+        end
+    end
+end
+
+local function RememberCurrentGroupMembers()
+    if not IsGrouped() then
+        return
+    end
+
+    for index = 1, 4 do
+        RememberRecentGroupMember("party" .. index)
+    end
+
+    for index = 1, 40 do
+        RememberRecentGroupMember("raid" .. index)
+    end
+end
+
+local function WasCasterRecentlyInPlayersGroup(casterKey, targetName)
+    local now = GetTime()
+    local guidSeenAt = casterKey and recentGroupMembersByGUID[casterKey]
+    if guidSeenAt then
+        if now - guidSeenAt <= RECENT_GROUP_MEMBER_SECONDS then
+            return true
+        end
+        recentGroupMembersByGUID[casterKey] = nil
+    end
+
+    local nameSeenAt = targetName and recentGroupMembersByName[targetName]
+    if nameSeenAt then
+        if now - nameSeenAt <= RECENT_GROUP_MEMBER_SECONDS then
+            return true
+        end
+        recentGroupMembersByName[targetName] = nil
+    end
+
+    return false
+end
+
 local function GroupUnitMatchesCaster(unit, casterKey, targetName)
     if not UnitExists then
         return false
@@ -762,6 +827,7 @@ local function GroupUnitMatchesCaster(unit, casterKey, targetName)
 
     local unitGUID = UnitGUID and UnitGUID(unit)
     if unitGUID and not IsSecret(unitGUID) and casterKey and unitGUID == casterKey then
+        RememberRecentGroupMember(unit)
         return true
     end
 
@@ -774,7 +840,12 @@ local function GroupUnitMatchesCaster(unit, casterKey, targetName)
         return false
     end
 
-    return targetName == GetWhisperTargetName(name, realm)
+    if targetName == GetWhisperTargetName(name, realm) then
+        RememberRecentGroupMember(unit)
+        return true
+    end
+
+    return false
 end
 
 local function IsCasterInPlayersGroup(casterKey, targetName)
@@ -975,7 +1046,9 @@ local function ScheduleThanks(casterKey, targetName, buffDetectedAt, spellID, au
 
     -- Being grouped does not make every nearby player a group member. Suppress
     -- only the caster who is actually represented by a party or raid unit.
-    if IsCasterInPlayersGroup(casterKey, targetName) then
+    if IsCasterInPlayersGroup(casterKey, targetName)
+        or WasCasterRecentlyInPlayersGroup(casterKey, targetName)
+    then
         return false
     end
 
@@ -1042,7 +1115,9 @@ TrySendThanks = function(responseKey, token)
     end
 
     pendingByCaster[responseKey] = nil
-    if IsCasterInPlayersGroup(token.casterKey, token.targetName) then
+    if IsCasterInPlayersGroup(token.casterKey, token.targetName)
+        or WasCasterRecentlyInPlayersGroup(token.casterKey, token.targetName)
+    then
         return
     end
 
@@ -1814,6 +1889,7 @@ local function ConfigureDetection()
         frame:RegisterEvent("CHAT_MSG_TEXT_EMOTE")
         frame:RegisterEvent("PLAYER_ENTERING_WORLD")
         frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+        frame:RegisterEvent("GROUP_ROSTER_UPDATE")
     else
         frame:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
     end
@@ -1882,6 +1958,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
     end
 
     if event == "PLAYER_ENTERING_WORLD" then
+        RememberCurrentGroupMembers()
         ResetTransientDetectionState()
         RefreshHelpfulAuraSnapshot(false, true)
 
@@ -1900,6 +1977,18 @@ frame:SetScript("OnEvent", function(_, event, ...)
                 worldEntryBaselineToken = nil
             end
         end)
+        return
+    end
+
+    if event == "GROUP_ROSTER_UPDATE" then
+        RememberCurrentGroupMembers()
+        for responseKey, token in pairs(pendingByCaster) do
+            if IsCasterInPlayersGroup(token.casterKey, token.targetName)
+                or WasCasterRecentlyInPlayersGroup(token.casterKey, token.targetName)
+            then
+                pendingByCaster[responseKey] = nil
+            end
+        end
         return
     end
 

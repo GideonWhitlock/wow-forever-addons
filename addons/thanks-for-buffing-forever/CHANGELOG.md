@@ -2,6 +2,16 @@
 
 All notable changes to Thanks for Buffing: Forever are recorded here.
 
+## 1.0.28 — 2026-12-21
+
+- Remembers recent party and raid members for 30 minutes so their existing
+  buffs cannot trigger delayed whispers after the group ends.
+- Carries that suppression across boats, continent loads and other world
+  transitions, and cancels already queued responses when a caster joins the
+  player's group.
+- Adds regression coverage for a ten-player LBRS raid ending before a boat
+  transition replays a former raid member's buff.
+
 ## 1.0.27 — 2026-12-05
 
 - Prevents an existing long-duration buff from being thanked again when a boat

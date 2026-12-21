@@ -95,17 +95,17 @@ eventHandler(nil, "UNIT_AURA", "player", {
 assert(#scheduled == 0, "the same aura must remain suppressed after the old ten-minute cooldown")
 
 daxAura.expirationTime = 4500
-now = 1000
+now = 1901
 eventHandler(nil, "UNIT_AURA", "player", {
     isFullUpdate = false,
     addedAuras = {},
     updatedAuraInstanceIDs = { daxAura.auraInstanceID },
 })
-assert(#scheduled == 1, "a genuine reapplication with a later expiry should schedule one thank-you")
+assert(#scheduled == 1, "a genuine reapplication after the former-member safeguard expires should schedule one thank-you")
 scheduled[1].callback()
 assert(#whispers == 1 and whispers[1].target == "Dax Vonkragerak", "the genuine reapplication should thank Dax once")
 
-now = 1700
+now = 2500
 eventHandler(nil, "UNIT_AURA", "player", {
     isFullUpdate = false,
     addedAuras = {},

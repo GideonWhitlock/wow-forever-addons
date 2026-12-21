@@ -118,9 +118,10 @@ scheduled[1].callback()
 assert(#whispers == 0, "entering a group before the timer fires should cancel delivery")
 
 grouped = false
+now = now + 1801
 SetDirectAuraExpiration(4700)
 eventHandler(nil, "UNIT_AURA", "player", directAura)
-assert(#scheduled == 2, "a genuinely reapplied buff after leaving the group should be eligible")
+assert(#scheduled == 2, "a genuinely reapplied buff after the former-member safeguard expires should be eligible")
 combat = true
 scheduled[2].callback()
 assert(#whispers == 0, "entering combat before the timer fires should defer delivery")

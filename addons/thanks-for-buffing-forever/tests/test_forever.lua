@@ -141,6 +141,7 @@ scheduled[4].callback()
 assert(#scheduled == 4, "an earlier same-spell cast must not become aura ownership evidence")
 assert(#whispers == 2, "strict mode must not whisper for the anonymous Blessing aura")
 
+now = now + 1801
 chatLocked = true
 eventHandler(nil, "UNIT_AURA", "player", update)
 assert(#scheduled == 5, "an otherwise eligible buff should still schedule before chat lockdown is checked")
