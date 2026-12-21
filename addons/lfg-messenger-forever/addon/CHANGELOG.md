@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.14 — 2026-12-21
+
+- Fixed Quick Whisper failing with `Invalid escape code in chat message` when
+  Blizzard's multi-activity dropdown supplied an internal plural-format token.
+- Multi-selection summaries now fall back to the listing's specific activity,
+  and all outgoing whisper text is stripped of unsafe UI-formatting codes.
+
 ## 1.0.13 — 2026-12-18
 
 - Quick Whisper now includes the activity selected in the Group Finder, for

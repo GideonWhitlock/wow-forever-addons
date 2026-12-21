@@ -2,7 +2,7 @@ local addonName, Q = ...
 
 Q.ADDON_NAME = addonName
 Q.TITLE = "Looking for Group: Forever"
-Q.VERSION = "1.0.13"
+Q.VERSION = "1.0.14"
 Q.BLIZZARD_ADDON = "Blizzard_GroupFinder_VanillaStyle"
 Q.ICON = "Interface\\Icons\\INV_Letter_15"
 Q.DEFAULTS = {
@@ -120,7 +120,19 @@ local function shouldShowPlayerLevel(level)
     return type(level) == "number" and level > 0
 end
 
-function Q.BuildMessage(template)
+local function sanitizeChatText(value)
+    if Q.IsSecret(value) or type(value) ~= "string" then return nil end
+    value = value:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        :gsub("|T.-|t", ""):gsub("|A.-|a", "")
+        :gsub("|H.-|h", ""):gsub("|h", "")
+        :gsub("|4([^:;]*):([^;]*);", "%2")
+        :gsub("|", "")
+        :gsub("[\r\n]+", " "):gsub("%s+", " ")
+        :gsub("^%s+", ""):gsub("%s+$", "")
+    return value ~= "" and value or nil
+end
+
+function Q.BuildMessage(template, activity)
     template = type(template) == "string" and template or (Q.db and Q.db.template) or Q.DEFAULTS.template
     local usingDefaultTemplate = template == Q.DEFAULTS.template
     local playerName = UnitName("player")
@@ -132,13 +144,14 @@ function Q.BuildMessage(template)
         role = Q.GetRoleText(),
         name = type(playerName) == "string" and playerName or "",
         level = tostring(type(level) == "number" and level or ""),
-        activity = Q.GetSelectedActivityName and Q.GetSelectedActivityName()
+        activity = sanitizeChatText(activity)
+            or (Q.GetSelectedActivityName and Q.GetSelectedActivityName())
             or "your selected activity",
     }
     local message = template:gsub("{(%w+)}", function(key)
         return values[key] or ("{" .. key .. "}")
     end)
-    message = message:gsub("[\r\n]+", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
+    message = sanitizeChatText(message) or ""
     if message == "" then message = values.class .. " " .. values.role .. " here" end
     if usingDefaultTemplate and shouldShowPlayerLevel(level) then
         message = "Lvl " .. tostring(level) .. " " .. message
@@ -213,8 +226,8 @@ end
 
 local function cleanActivityName(value)
     if Q.IsSecret(value) or type(value) ~= "string" then return nil end
-    value = value:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-        :gsub("^%s+", ""):gsub("%s+$", "")
+    value = sanitizeChatText(value)
+    if not value then return nil end
     if value == "" or value == "Filter by activity" or value == "All activities" then return nil end
     return value
 end
@@ -232,6 +245,12 @@ function Q.GetSelectedActivityName()
     if not text and dropdown.Text and type(dropdown.Text.GetText) == "function" then
         local ok, value = pcall(dropdown.Text.GetText, dropdown.Text)
         if ok then text = value end
+    end
+    -- Multi-selection summaries are Blizzard display strings such as
+    -- "2 |4activity:activities; selected", not real activity names. Falling
+    -- back lets the selected result provide its specific dungeon instead.
+    if type(text) == "string" and text:find("|4", 1, true) then
+        return "your selected activity"
     end
     return cleanActivityName(text) or "your selected activity"
 end
@@ -478,9 +497,9 @@ function Q.OpenPreparedWhisper(target, message)
 end
 
 function Q.SendSelected()
-    local target, reason = Q.GetSelectedTarget()
+    local target, reason, resultID = Q.GetSelectedTarget()
     if not target then Q.Print(reason); return false end
-    local message = Q.BuildMessage()
+    local message = Q.BuildMessage(nil, Q.GetResultActivity(resultID))
     local now = GetTime()
     if Q.lastTarget == target and now - (Q.lastSentAt or 0) < 3 then
         Q.Print("Already sent to " .. target .. ".")
