@@ -1,4 +1,15 @@
-# Utility Helper: Forever 0.1.39 — verification record
+# Utility Helper: Forever 0.1.40 — verification record
+
+## 0.1.40 Spellstone creation maintenance
+
+- Added the three Forever Spellstone item IDs: Spellstone 5522, Greater
+  Spellstone 13602 and Major Spellstone 13603.
+- The learned Create Spellstone family ID 2362 uses the existing spellbook
+  resolver, which selects the highest learned rank with the same localized
+  spell name.
+- The focused catalogue check confirms the reminder is Warlock-only,
+  outside-combat, and driven by the missing-conjured-item rule.
+- Live Warlock verification is unavailable and remains explicitly unclaimed.
 
 ## 0.1.39 Firestone maintenance
 

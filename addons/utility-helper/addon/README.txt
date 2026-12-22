@@ -1,6 +1,11 @@
 # Utility Helper: Forever
 
-Version **0.1.39** for **WoW: Forever 1.60.1**, interface **16001**.
+Version **0.1.40** for **WoW: Forever 1.60.1**, interface **16001**.
+
+**Warlocks now receive the missing Create Spellstone reminder.** When no
+Spellstone, Greater Spellstone or Major Spellstone is carried, the highest
+learned Create Spellstone rank appears outside combat. Carrying any rank hides
+the reminder.
 
 **Warlocks now receive separate Firestone creation and application reminders.**
 When no Firestone is carried, the learned Create Firestone rank appears outside

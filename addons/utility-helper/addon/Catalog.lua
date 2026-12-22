@@ -1,5 +1,5 @@
 local _, U = ...
-U.VERSION = "0.1.39"
+U.VERSION = "0.1.40"
 U.TITLE = "Utility Helper: Forever"
 U.catalog = {}
 -- IDs identify spell families. The spellbook supplies the learned rank and localized name.
@@ -170,6 +170,7 @@ a("WARLOCK", 1454, "Life Tap", "manahealth", "player",
 local healthstoneItems = {19013, 19012, 9421, 19011, 19010, 5510, 19009, 19008, 5509, 19007, 19006, 5511, 19005, 19004, 5512}
 local soulstoneItems = {16896, 16895, 16893, 16892, 5232}
 local firestoneItems = {13701, 13700, 13699, 1254}
+local spellstoneItems = {13603, 13602, 5522}
 a("WARLOCK", 6201, "Create Healthstone", "missingitem", "player",
     {outOfCombat = true, restOnly = true, missingItems = healthstoneItems,
     note = "Shown outside combat when you do not have a Healthstone."})
@@ -179,6 +180,9 @@ a("WARLOCK", 693, "Create Soulstone", "missingitem", "player",
 a("WARLOCK", 6366, "Create Firestone", "missingitem", "player",
     {outOfCombat = true, restOnly = true, missingItems = firestoneItems,
     note = "Shown outside combat when you do not have a Firestone."})
+a("WARLOCK", 2362, "Create Spellstone", "missingitem", "player",
+    {outOfCombat = true, restOnly = true, missingItems = spellstoneItems,
+    note = "Shown outside combat when you do not have a Spellstone."})
 a("WARLOCK", 698, "Ritual of Summoning", "manual", "player", {outOfCombat = true})
 
 a("WARRIOR", 6552, "Pummel", "interrupt", "target", {incidentalDamage = true})

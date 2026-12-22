@@ -1,5 +1,11 @@
 # Utility Helper: Forever changelog
 
+## 0.1.40
+
+- Added a learned Warlock reminder to create a Spellstone when none of its three ranks is carried.
+- The reminder follows the same outside-combat, missing-conjured-item behaviour as Healthstone, Soulstone and Firestone creation.
+- The highest learned Create Spellstone rank is selected automatically through the existing spellbook rank resolver.
+
 ## 0.1.39
 
 - Added a learned Warlock reminder to create a Firestone when none is carried.
