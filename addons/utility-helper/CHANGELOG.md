@@ -1,5 +1,9 @@
 # Utility Helper: Forever changelog
 
+## 0.1.41
+
+- Rejuvenation checks all supported aura ranks on the intended recipient before suggesting another cast. It stays quiet when the aura check is restricted.
+
 ## 0.1.40
 
 - Added a learned Warlock reminder to create a Spellstone when none of its three ranks is carried.

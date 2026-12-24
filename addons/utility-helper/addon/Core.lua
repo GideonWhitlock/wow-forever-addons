@@ -277,14 +277,16 @@ function U.IdentifierAura(unit, ids, filter, ownOnly)
         if type(byID) == "function" then
             success, aura = U.Call(byID, unit, id)
             attempted = true
-            if not success then readable = false end
+            if not success or U.Secret(aura) then
+                aura, readable = nil, false
+            end
         end
         if not aura and type(byName) == "function" then
             local name = U.SpellName(id)
             if name then
                 local ok, named = U.Call(byName, unit, name, filter or "HELPFUL")
                 attempted = true
-                if ok then aura = named else readable = false end
+                if ok and not U.Secret(named) then aura = named else readable = false end
             end
         end
         if aura then
@@ -639,7 +641,11 @@ function U.Condition(e, unit)
         local eligible = U.CreatureEligible(e, unit)
         if eligible ~= true then return eligible, "Creature type unavailable or unsuitable" end
     end
-    if e.missingAura and U.HasAura(unit, e.buffAuras or {e.id}, "HELPFUL") == true then return false, "Already active" end
+    if e.missingAura then
+        local active = U.HasAura(unit, e.buffAuras or {e.id}, "HELPFUL")
+        if active == true then return false, "Already active" end
+        if active == nil and e.requireReadableAura then return false, "Buff information restricted" end
+    end
     if e.missingDebuff and U.HasAura(unit, {e.id}, "HARMFUL") == true then return false, "Already affecting this target" end
     if e.blockedAuras then
         local blocked = U.HasAura(unit, e.blockedAuras, "HARMFUL")

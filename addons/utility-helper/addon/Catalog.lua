@@ -1,5 +1,5 @@
 local _, U = ...
-U.VERSION = "0.1.40"
+U.VERSION = "0.1.41"
 U.TITLE = "Utility Helper: Forever"
 U.catalog = {}
 -- IDs identify spell families. The spellbook supplies the learned rank and localized name.
@@ -56,7 +56,11 @@ a("PRIEST", 21562, "Prayer of Fortitude", "manual", "friendly", {outOfCombat = t
 a("PRIEST", 1706, "Levitate", "falling", "friendly")
 a("PRIEST", 2006, "Resurrection", "resurrect", "deadfriendly", {outOfCombat = true})
 
-a("DRUID", 774, "Rejuvenation", "health", "friendly", {missingAura = true})
+a("DRUID", 774, "Rejuvenation", "health", "friendly", {
+    missingAura = true,
+    requireReadableAura = true,
+    buffAuras = {774, 1058, 1430, 2090, 2091, 3627, 8910, 9839, 9840, 9841, 25299, 417057},
+})
 a("DRUID", 18562, "Swiftmend", "health", "friendly", {requiredAuras = {774, 8936}})
 a("DRUID", 17116, "Nature's Swiftness", "health", "player", {note = "Preparation ability; follow with a healing spell."})
 a("DRUID", 29166, "Innervate", "mana", "friendly")

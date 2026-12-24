@@ -1,4 +1,9 @@
-# Utility Helper: Forever 0.1.40 — verification record
+# Utility Helper: Forever 0.1.41 — verification record
+
+## 0.1.41 Rejuvenation reminder
+
+- Focused Lua checks cover active alternate ranks, separate self and ally auras,
+  restricted aura data, and the existing low-health threshold.
 
 ## 0.1.40 Spellstone creation maintenance
 

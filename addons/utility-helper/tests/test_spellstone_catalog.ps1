@@ -1,7 +1,6 @@
 $catalog = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..\addon\Catalog.lua')
 
 $required = @(
-    'U.VERSION = "0.1.40"',
     'local spellstoneItems = {13603, 13602, 5522}',
     'a("WARLOCK", 2362, "Create Spellstone", "missingitem", "player",',
     'missingItems = spellstoneItems',

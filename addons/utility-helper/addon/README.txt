@@ -1,6 +1,9 @@
 # Utility Helper: Forever
 
-Version **0.1.40** for **WoW: Forever 1.60.1**, interface **16001**.
+Version **0.1.41** for **WoW: Forever 1.60.1**, interface **16001**.
+
+The Rejuvenation reminder stays quiet when the intended recipient already has
+Rejuvenation or when their aura information is restricted.
 
 **Warlocks now receive the missing Create Spellstone reminder.** When no
 Spellstone, Greater Spellstone or Major Spellstone is carried, the highest
