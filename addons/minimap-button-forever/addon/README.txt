@@ -1,4 +1,7 @@
-MINIMAP BUTTON: FOREVER - 1.0.33
+MINIMAP BUTTON: FOREVER - 1.0.34
+
+Enable "Collect the PvP / group queue button" in /mbf settings to include
+Blizzard's queue eye when it is active. The option defaults to off.
 For WoW: Forever 1.60.1 (interface 16001).
 
 GET STARTED

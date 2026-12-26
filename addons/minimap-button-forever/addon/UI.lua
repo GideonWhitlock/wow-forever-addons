@@ -91,6 +91,14 @@ local function watchCollectedButton(button)
     hooksecurefunc(button, "SetHeight", function()
         if F.collectedByButton and F.collectedByButton[button] and not F.layingOut then requestLayout() end
     end)
+    if F.IsQueueButton(button) then
+        local function onVisibilityChanged()
+            if F.collectedByButton and F.collectedByButton[button] then requestLayout() end
+        end
+        hooksecurefunc(button, "Show", onVisibilityChanged)
+        hooksecurefunc(button, "Hide", onVisibilityChanged)
+        return
+    end
     hooksecurefunc(button, "SetAlpha", function(_, alpha)
         if alpha ~= 1 and F.collectedByButton and F.collectedByButton[button] and not F.layingOut then requestLayout() end
     end)
@@ -472,7 +480,8 @@ function F.ScanButtons(report)
             name = F.GetButtonIdentifier(button)
             if name then F.knownButtons[name] = button end
         end
-        if collectable and not F.IsButtonExcluded(name) and not F.collectedByButton[button] then
+        if collectable and not F.IsButtonExcluded(name) and not F.collectedByButton[button] and
+                (not F.IsQueueButton(button) or button:IsShown()) then
             local info = F.CaptureButton(button, width, height)
             if info then
                 F.collected[#F.collected + 1] = info
@@ -481,7 +490,7 @@ function F.ScanButtons(report)
                 F.BrightenButton(info)
                 -- Button-bag add-ons sometimes install an OnShow handler whose only
                 -- job is to hide the button again. The original is restored on release.
-                button:SetScript("OnShow", nil)
+                if not info.nativeQueue then button:SetScript("OnShow", nil) end
                 button:SetParent(F.buttonHolder)
                 added = added + 1
             end
@@ -848,6 +857,7 @@ function F.SyncOptions()
     if not F.options then return end
     F.syncingOptions = true
     F.options.enabled:SetChecked(F.db.enabled)
+    F.options.collectQueueButton:SetChecked(F.db.collectQueueButton)
     F.options.autoClose:SetChecked(F.db.autoClose)
     F.options.manualOrdering:SetChecked(F.db.manualOrdering)
     F.options.arrangeOrder:SetEnabled(F.db.manualOrdering)
@@ -955,6 +965,12 @@ function F.ToggleOptions()
             2, 8, 1, F.SetGridColumns)
         panel.opacity = createSlider(panel, "MinimapButtonForeverOpacitySlider", -599,
             20, 100, 1, function(value) F.SetIdleOpacity(value / 100) end)
+
+        panel.collectQueueButton = checkbox(-644, "Collect the PvP / group queue button", function(checked)
+            if InCombatLockdown() then F.SyncOptions(); return end
+            F.db.collectQueueButton = checked
+            F.ScanButtons(true)
+        end)
 
         local exclusions = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
         exclusions:SetSize(160, 26); exclusions:SetPoint("BOTTOM", 0, 62)

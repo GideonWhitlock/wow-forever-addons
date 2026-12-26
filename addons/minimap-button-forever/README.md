@@ -3,6 +3,8 @@
 **Repository identifier:** `minimap-button-forever`  
 **Issue label:** `addon:minimap-button-forever`  
 **Current public release:** 1.0.32
+
+Version 1.0.34 adds an optional **Collect the PvP / group queue button** checkbox in `/mbf` settings. It defaults to off and restores the original placement when switched off.
 **Game flavour:** WoW: Forever 1.60.1, interface 16001
 
 Minimap Button: Forever gathers eligible add-on minimap buttons into one movable,

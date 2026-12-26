@@ -1,5 +1,9 @@
 # Changelog — Minimap Button: Forever
 
+## 1.0.34
+
+- Added an off-by-default setting to collect Blizzard's shared PvP and group queue button while preserving its native handlers.
+
 ## 1.0.33 — 2026-12-26
 
 - Removed the duplicate layout pass on periodic minimap scans and skipped periodic collection while the organiser is disabled.

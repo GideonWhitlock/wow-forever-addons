@@ -1,3 +1,7 @@
+1.0.34
+- Added an off-by-default setting to collect Blizzard's PvP / group queue button.
+- Preserved native queue visibility and click handlers. Turning the option off restores the button.
+
 1.0.33 - 2026-12-26
 - Removed the duplicate layout pass on periodic minimap scans.
 - Skipped periodic collection while the organiser is disabled.

@@ -1,6 +1,6 @@
 local _, F = ...
 
-F.VERSION = "1.0.33"
+F.VERSION = "1.0.34"
 F.MIN_SIZE = 20
 F.MAX_SIZE = 64
 F.MIN_SPACING = 0
@@ -26,6 +26,7 @@ local DEFAULTS = {
     clampToMinimap = false,
     minimapAngle = 225,
     manualOrdering = false,
+    collectQueueButton = false,
 }
 
 local blockedNames = {
@@ -146,8 +147,13 @@ local function isMinimapRelative(frame)
     return false
 end
 
+function F.IsQueueButton(button)
+    return button ~= nil and (button == QueueStatusButton or button == QueueStatusMinimapButton)
+end
+
 function F.IsBlizzardMinimapControl(button)
     if not button then return false end
+    if F.IsQueueButton(button) then return not (F.db and F.db.collectQueueButton == true) end
     if button == GameTimeFrame or button == TimeManagerClockButton or
             button == MiniMapTracking or button == MiniMapTrackingButton or
             button == MiniMapWorldMapButton or button == MinimapZoomIn or
@@ -202,6 +208,9 @@ function F.LoadSettings()
     if type(F.db.autoClose) ~= "boolean" then F.db.autoClose = DEFAULTS.autoClose end
     if type(F.db.showBackground) ~= "boolean" then F.db.showBackground = DEFAULTS.showBackground end
     if type(F.db.enabled) ~= "boolean" then F.db.enabled = DEFAULTS.enabled end
+    if type(F.db.collectQueueButton) ~= "boolean" then
+        F.db.collectQueueButton = DEFAULTS.collectQueueButton
+    end
     if type(F.db.clampToMinimap) ~= "boolean" then
         F.db.clampToMinimap = DEFAULTS.clampToMinimap
     end
@@ -437,13 +446,14 @@ function F.IsCollectable(button, includeExcluded)
             name = nil
         end
     end
-    if name and (blockedNames[name] or name:match("^MinimapButtonForever")) then return false end
+    local queueButton = F.IsQueueButton(button)
+    if name and ((blockedNames[name] and not queueButton) or name:match("^MinimapButtonForever")) then return false end
     if isIgnoredByButtonBag(name) then return false end
     if F.IsMapLocationPin(button) then return false end
     local width, height = F.GetAccessibleButtonSize(button)
     if not width then return false end
     if width < 8 or height < 8 or width > 80 or height > 80 then return false end
-    if not isMinimapRelative(button) then return false end
+    if not queueButton and not isMinimapRelative(button) then return false end
     if not includeExcluded and F.IsButtonExcluded(name) then return false end
     return true, width, height
 end
@@ -482,10 +492,12 @@ function F.CaptureButton(button, width, height)
     if not width then return nil end
     local name = button:GetName()
     local icon = button.icon
+    local nativeQueue = F.IsQueueButton(button)
     local iconR, iconG, iconB, iconA
     if icon and icon.GetVertexColor then iconR, iconG, iconB, iconA = icon:GetVertexColor() end
     local info = {
         button = button,
+        nativeQueue = nativeQueue,
         parent = button:GetParent(),
         width = width,
         height = height,
@@ -504,8 +516,8 @@ function F.CaptureButton(button, width, height)
         iconAlpha = icon and icon.GetAlpha and icon:GetAlpha() or nil,
         iconDesaturated = icon and icon.IsDesaturated and icon:IsDesaturated() or nil,
         isLibDBIcon = name and name:match("^LibDBIcon10_") and true or false,
-        forceVisible = button:IsShown() or
-            (button.db and button.db.hide == false) or false,
+        forceVisible = not nativeQueue and (button:IsShown() or
+            (button.db and button.db.hide == false)) or false,
         order = name or tostring(button),
     }
     for index = 1, button:GetNumPoints() do
@@ -534,8 +546,10 @@ function F.RestoreButton(info)
         if button.SetFixedFrameLevel then button:SetFixedFrameLevel(true) end
         if button.SetFixedFrameStrata then button:SetFixedFrameStrata(true) end
     end
-    button.showOnMouseover = info.showOnMouseover
-    button:SetScript("OnShow", info.onShow)
+    if not info.nativeQueue then
+        button.showOnMouseover = info.showOnMouseover
+        button:SetScript("OnShow", info.onShow)
+    end
     if info.isLibDBIcon and button.fadeOut and button.fadeOut.SetToFinalAlpha then
         button.fadeOut:SetToFinalAlpha(true)
     end
@@ -553,7 +567,7 @@ end
 
 function F.BrightenButton(info)
     local button = info and info.button
-    if not button then return end
+    if not button or info.nativeQueue then return end
     if button.fadeOut and button.fadeOut.Stop then button.fadeOut:Stop() end
     if info.isLibDBIcon and button.fadeOut and button.fadeOut.SetToFinalAlpha then
         button.fadeOut:SetToFinalAlpha(false)
@@ -634,6 +648,7 @@ function F.ResetLayout()
     F.db.buttonShape, F.db.idleOpacity = DEFAULTS.buttonShape, DEFAULTS.idleOpacity
     F.db.clampToMinimap, F.db.minimapAngle = DEFAULTS.clampToMinimap, DEFAULTS.minimapAngle
     F.db.manualOrdering, F.db.buttonOrder = DEFAULTS.manualOrdering, {}
+    F.db.collectQueueButton = DEFAULTS.collectQueueButton
     -- Reset is also the recovery command. Explicitly undo any accidental
     -- visibility or alpha change so the gold controller cannot remain lost
     -- after its collected buttons have been hidden.
