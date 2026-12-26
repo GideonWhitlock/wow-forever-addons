@@ -15,7 +15,7 @@ local function initialise()
     F.ScanButtons()
     F.ready = true
     F.ticker = C_Timer.NewTicker(2, function()
-        if not InCombatLockdown() and not F.dragging then F.ScanButtons(); F.Layout() end
+        if F.db.enabled then F.ScanButtons() end
     end)
     F.Print("Loaded. Left-click shows or hides icons, right-click opens settings, and Alt-drag moves the controller.")
 end

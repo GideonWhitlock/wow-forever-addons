@@ -1,5 +1,9 @@
 # Changelog — Minimap Button: Forever
 
+## 1.0.33 — 2026-12-26
+
+- Removed the duplicate layout pass on periodic minimap scans and skipped periodic collection while the organiser is disabled.
+
 ## 1.0.32 — 2026-12-18
 
 - Ignores non-text values returned as third-party button names rather than
